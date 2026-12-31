@@ -65,9 +65,9 @@
     <div class="max-w-3xl mx-auto px-4 py-5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center shadow-sm overflow-hidden shrink-0">
-          <!-- Logo aplikasi (upload file logo.jpeg sejajar dengan index.html di GitHub) -->
+          <!-- Logo aplikasi (sejajar dengan index.html di GitHub) -->
           <img
-            src="logo.jpeg"
+            src="icon-192.png"
             alt="Logo Isuzu ACC"
             class="w-full h-full object-cover"
             onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
@@ -1058,12 +1058,12 @@
       const okInstallModal = document.getElementById('okInstallModal');
 
       try {
-        // Menggunakan file logo.jpeg di folder yang sama dengan index.html (GitHub Pages)
-        const iconUrl = new URL('logo.jpeg', window.location.href).href;
+        // Menggunakan file icon-192.png di folder yang sama dengan index.html (GitHub Pages)
+        const iconUrl = new URL('icon-192.png', window.location.href).href;
 
         const favIcon = document.createElement('link');
         favIcon.rel = 'icon';
-        favIcon.type = 'image/jpeg';
+        favIcon.type = 'image/png';
         favIcon.href = iconUrl;
         document.head.appendChild(favIcon);
 
@@ -1082,7 +1082,7 @@
           theme_color: '#0f172a',
           orientation: 'portrait',
           icons: [
-            { src: iconUrl, sizes: '512x512', type: 'image/jpeg', purpose: 'any maskable' }
+            { src: iconUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }
           ]
         };
         const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
