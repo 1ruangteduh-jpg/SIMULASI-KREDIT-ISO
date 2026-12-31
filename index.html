@@ -786,25 +786,24 @@
       el.detArBaru.textContent = formatRupiah(arBaru);
 
       // Siapkan teks WhatsApp
-      const dpPctText = otr > 0 ? formatPercent((dp / otr) * 100, 2) : '0%';
+      const waCategoryLabels = {
+        passenger: 'PASSENGER',
+        truck: 'TRUCK',
+        microbus: 'MICROBUS'
+      };
       state.lastSummary = [
         `*SIMULASI KREDIT KENDARAAN*`,
         `Harga OTR: ${formatRupiah(otr)}`,
         `Tenor: ${tenor} Tahun (${tenorBulan} Bulan)`,
-        `DP Murni: ${formatRupiah(dp)} (${dpPctText})`,
-        `Biaya Admin: ${formatRupiah(admin)}`,
-        `Asuransi: Komersil - ${CATEGORY_LABELS[state.category]}`,
-        `Coverage: ${state.allriskYears} Thn Allrisk / ${state.tloYears} Thn TLO (${formatPercent(rateAsuransi * 100, 3)})`,
-        `Bunga Jual: ${String(bungaJual).replace('.', ',')}% flat/thn`,
+        `Asuransi: ASURANSI ${waCategoryLabels[state.category]}`,
+        `Coverage: ${state.allriskYears} Thn Allrisk / ${state.tloYears} Thn TLO`,
         ``,
         `*Angsuran: ${formatRupiah(angsuran)} / bulan*`,
         ``,
         `• *ADDB* (01 s/d ${pad2(tenorBulan)})`,
         `  TDP: ${formatRupiah(tdpAddb)}`,
-        `  Pelunasan: ${formatRupiah(pelunasanAddb)}`,
         `• *ADDM* (01 s/d ${pad2(Math.max(1, tenorBulan - 1))})`,
-        `  TDP: ${formatRupiah(tdpAddm)}`,
-        `  Pelunasan: ${formatRupiah(pelunasanAddm)}`
+        `  TDP: ${formatRupiah(tdpAddm)}`
       ].join('\n');
     }
 
