@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Simulasi Kredit" />
+  <meta name="description" content="Aplikasi kalkulator simulasi kredit kendaraan dengan tarif asuransi komersil otomatis." />
+  <title>Kalkulator Simulasi Kredit Kendaraan</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              800: '#16243d',
+              900: '#0f172a',
+              950: '#090e1a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Mencegah zoom-in otomatis pada iOS saat fokus input */
+    input, select, textarea {
+      font-size: 16px;
+    }
+    /* Animasi halus untuk akordeon dan toast */
+    .accordion-content {
+      transition: max-height 0.28s ease-out, opacity 0.2s ease-out;
+      overflow: hidden;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Hilangkan spinner default pada input number */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen pb-14">
+
+  <!-- Header Navy -->
+  <header class="bg-navy-900 text-white shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600/90 flex items-center justify-center shadow-inner shrink-0">
+          <!-- Inline SVG Car/Calculator Icon -->
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13l2-5a2 2 0 011.9-1.3h10.2A2 2 0 0119 8l2 5m-18 0h18m-18 0v4a1 1 0 001 1h1.5a1.5 1.5 0 003 0h7a1.5 1.5 0 003 0H20a1 1 0 001-1v-4M7.5 13.5h.01M16.5 13.5h.01" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Simulasi Kredit Kendaraan</h1>
+          <p class="text-xs sm:text-sm text-slate-300">Asuransi Komersil &bull; Allrisk / TLO Otomatis</p>
+        </div>
+      </div>
+      <span class="hidden sm:inline-flex items-center rounded-full bg-blue-500/20 border border-blue-400/30 px-3 py-1 text-xs font-medium text-blue-200">
+        Rate ISO &amp; OJK
+      </span>
+      <button id="btnInstallApp" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 border border-blue-400/40 px-3 py-2 text-xs font-bold text-white shadow-sm transition shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span>Install</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-5 space-y-4">
+
+    <!-- KARTU INPUT UTAMA -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Data Simulasi Utama</h2>
+        <button id="btnReset" type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-700 active:scale-95 transition">
+          Reset Default
+        </button>
+      </div>
+
+      <!-- 1. Harga OTR -->
+      <div>
+        <label for="inputOtr" class="block text-sm font-semibold text-slate-700 mb-1.5">Harga OTR (Rp)</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 font-semibold text-sm pointer-events-none">Rp</span>
+          <input
+            id="inputOtr"
+            type="text"
+            inputmode="numeric"
+            value="265.000.000"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-4 py-3 text-slate-900 font-semibold tabular-nums focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition"
+            placeholder="0"
+          />
+        </div>
+      </div>
+
+      <!-- 2. Tenor -->
+      <div>
+        <span class="block text-sm font-semibold text-slate-700 mb-2">Tenor Pembiayaan</span>
+        <div class="grid grid-cols-5 gap-2" id="tenorGroup" role="radiogroup" aria-label="Pilih Tenor">
+          <button type="button" data-tenor="1" class="tenor-btn rounded-xl py-2.5 px-1 text-sm font-semibold border transition active:scale-95">1 Thn</button>
+          <button type="button" data-tenor="2" class="tenor-btn rounded-xl py-2.5 px-1 text-sm font-semibold border transition active:scale-95">2 Thn</button>
+          <button type="button" data-tenor="3" class="tenor-btn rounded-xl py-2.5 px-1 text-sm font-semibold border transition active:scale-95">3 Thn</button>
+          <button type="button" data-tenor="4" class="tenor-btn rounded-xl py-2.5 px-1 text-sm font-semibold border transition active:scale-95">4 Thn</button>
+          <button type="button" data-tenor="5" class="tenor-btn rounded-xl py-2.5 px-1 text-sm font-semibold border transition active:scale-95">5 Thn</button>
+        </div>
+      </div>
+
+      <!-- 3. DP (Uang Muka) -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="inputDp" class="text-sm font-semibold text-slate-700">DP (Uang Muka)</label>
+          <!-- Toggle Rp / % -->
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+            <button id="dpModeRp" type="button" class="px-3 py-1 rounded-md text-xs font-bold transition">Rp</button>
+            <button id="dpModePct" type="button" class="px-3 py-1 rounded-md text-xs font-bold transition">%</button>
+          </div>
+        </div>
+        <div class="relative">
+          <span id="dpPrefix" class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 font-semibold text-sm pointer-events-none">Rp</span>
+          <input
+            id="inputDp"
+            type="text"
+            inputmode="decimal"
+            value="87.740.000"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-10 py-3 text-slate-900 font-semibold tabular-nums focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition"
+            placeholder="0"
+          />
+          <span id="dpSuffix" class="hidden absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 font-semibold text-sm pointer-events-none">%</span>
+        </div>
+        <p id="dpEquivalent" class="mt-1.5 text-xs font-medium text-slate-500 tabular-nums">Setara dengan 33,11% dari OTR</p>
+      </div>
+
+      <!-- 4. Biaya ADMIN (Tepat di bawah DP, minimal Rp 1.600.000) -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="inputAdmin" class="text-sm font-semibold text-slate-700">Biaya Admin (Rp)</label>
+          <span class="text-[11px] font-semibold text-slate-500">Minimal Rp 1.600.000</span>
+        </div>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 font-semibold text-sm pointer-events-none">Rp</span>
+          <input
+            id="inputAdmin"
+            type="text"
+            inputmode="numeric"
+            value="1.600.000"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-4 py-3 text-slate-900 font-semibold tabular-nums focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition"
+            placeholder="1.600.000"
+          />
+        </div>
+        <!-- Peringatan Validasi Ketat Minimal Rp 1.600.000 -->
+        <div id="adminError" class="hidden mt-2 flex items-start gap-2 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-700 font-medium">
+          <svg class="w-5 h-5 shrink-0 text-red-600 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+          <span>Biaya admin minimal Rp 1.600.000</span>
+        </div>
+      </div>
+
+      <!-- 5. Asuransi Komersil -->
+      <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 sm:p-4 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-sm font-semibold text-slate-700">Asuransi (Default: Komersil)</span>
+          <span id="insuranceBracketBadge" class="hidden text-[11px] font-semibold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full"></span>
+        </div>
+
+        <!-- 3 Kategori Kendaraan -->
+        <div class="grid grid-cols-3 gap-2" id="categoryGroup">
+          <button type="button" data-cat="passenger" class="cat-btn rounded-xl py-2.5 px-2 text-xs sm:text-sm font-semibold border transition active:scale-95 text-center leading-tight">
+            Passenger
+          </button>
+          <button type="button" data-cat="truck" class="cat-btn rounded-xl py-2.5 px-2 text-xs sm:text-sm font-semibold border transition active:scale-95 text-center leading-tight">
+            Truck / Pick Up / Box
+          </button>
+          <button type="button" data-cat="microbus" class="cat-btn rounded-xl py-2.5 px-2 text-xs sm:text-sm font-semibold border transition active:scale-95 text-center leading-tight">
+            Microbus / Bus
+          </button>
+        </div>
+
+        <!-- 2 Sisi Allrisk vs TLO -->
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Sisi Kiri: Allrisk (Comph) -->
+          <div class="bg-white rounded-xl border border-slate-200 p-3 text-center shadow-sm">
+            <span class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-2">Allrisk (Comph)</span>
+            <div class="flex items-center justify-between gap-1">
+              <button id="btnAllriskMinus" type="button" aria-label="Kurangi Allrisk" class="w-10 h-10 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center active:scale-95 transition">−</button>
+              <div class="flex flex-col items-center">
+                <span id="valAllrisk" class="text-xl font-extrabold text-blue-700 tabular-nums leading-none">0</span>
+                <span class="text-[11px] font-medium text-slate-400">tahun</span>
+              </div>
+              <button id="btnAllriskPlus" type="button" aria-label="Tambah Allrisk" class="w-10 h-10 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-lg flex items-center justify-center active:scale-95 transition">+</button>
+            </div>
+          </div>
+
+          <!-- Sisi Kanan: TLO -->
+          <div class="bg-white rounded-xl border border-slate-200 p-3 text-center shadow-sm">
+            <span class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-2">TLO</span>
+            <div class="flex items-center justify-between gap-1">
+              <button id="btnTloMinus" type="button" aria-label="Kurangi TLO" class="w-10 h-10 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center active:scale-95 transition">−</button>
+              <div class="flex flex-col items-center">
+                <span id="valTlo" class="text-xl font-extrabold text-slate-800 tabular-nums leading-none">4</span>
+                <span class="text-[11px] font-medium text-slate-400">tahun</span>
+              </div>
+              <button id="btnTloPlus" type="button" aria-label="Tambah TLO" class="w-10 h-10 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold text-lg flex items-center justify-center active:scale-95 transition">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ringkasan Tarif Asuransi -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs sm:text-sm">
+          <span class="text-slate-600 font-medium">
+            Tarif: <strong id="insuranceRatePct" class="text-slate-900 tabular-nums">4,092%</strong>
+          </span>
+          <span class="text-slate-600 font-medium">
+            Premi: <strong id="insuranceNominal" class="text-blue-700 tabular-nums">Rp10.843.800</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- 5. Bunga Jual -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="inputBunga" class="text-sm font-semibold text-slate-700">Bunga Jual (% flat / tahun)</label>
+          <span class="text-[11px] font-semibold text-slate-500">Minimal 6%</span>
+        </div>
+        <div class="relative">
+          <input
+            id="inputBunga"
+            type="number"
+            step="0.1"
+            inputmode="decimal"
+            value="9.5"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-4 pr-12 py-3 text-slate-900 font-semibold tabular-nums focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition"
+            placeholder="9.5"
+          />
+          <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-400 font-semibold text-sm pointer-events-none">%</span>
+        </div>
+        <!-- Peringatan Validasi Ketat Minimal 6% -->
+        <div id="bungaError" class="hidden mt-2 flex items-start gap-2 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-700 font-medium">
+          <svg class="w-5 h-5 shrink-0 text-red-600 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+          <span>Silahkan Di input</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENGATURAN TAMBAHAN (Akordeon Tertutup Default) -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <button id="toggleSettings" type="button" class="w-full px-4 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="text-sm font-bold text-slate-700">Pengaturan Tambahan (Polis, Provisi, AKD, ACP)</span>
+        </div>
+        <svg id="chevronSettings" class="w-5 h-5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+      <div id="settingsBody" class="accordion-content hidden border-t border-slate-100">
+        <div class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="inputPolis" class="block text-xs font-semibold text-slate-600 mb-1">Polis Asuransi (Rp)</label>
+            <input id="inputPolis" type="text" inputmode="numeric" value="50.000" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold tabular-nums focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none" />
+          </div>
+          <div>
+            <label for="inputProvisi" class="block text-xs font-semibold text-slate-600 mb-1">Provisi (Rp)</label>
+            <input id="inputProvisi" type="text" inputmode="numeric" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold tabular-nums focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none" />
+          </div>
+          <div>
+            <label for="inputAkd" class="block text-xs font-semibold text-slate-600 mb-1">AKD (%)</label>
+            <input id="inputAkd" type="number" step="0.01" inputmode="decimal" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold tabular-nums focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none" />
+          </div>
+          <div>
+            <label for="inputAcp" class="block text-xs font-semibold text-slate-600 mb-1">ACP (%)</label>
+            <input id="inputAcp" type="number" step="0.01" inputmode="decimal" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold tabular-nums focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATUS TERKUNCI (Muncul jika ADMIN < Rp 1.600.000 atau bunga < 6%) -->
+    <section id="lockedState" class="hidden bg-red-50 rounded-2xl border-2 border-red-200 p-6 text-center space-y-2 shadow-sm">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+      <h3 class="text-base font-bold text-red-800">Hasil Angsuran Terkunci</h3>
+      <p id="lockedMessage" class="text-sm text-red-700">Periksa kembali input Anda untuk melihat simulasi angsuran.</p>
+    </section>
+
+    <!-- AREA HASIL PERHITUNGAN -->
+    <div id="resultsContainer" class="space-y-4">
+
+      <!-- Kartu Hasil Utama: Angsuran / Bulan -->
+      <section class="bg-gradient-to-br from-navy-900 via-navy-800 to-blue-900 text-white rounded-2xl shadow-lg p-5 sm:p-6">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs sm:text-sm font-medium text-blue-200 uppercase tracking-wider">Angsuran per Bulan</p>
+            <p id="resAngsuran" class="mt-1 text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums">Rp5.410.000</p>
+          </div>
+          <span id="resTenorBadge" class="inline-flex items-center rounded-xl bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-bold text-white shrink-0">
+            48 Bulan
+          </span>
+        </div>
+        <div class="mt-4 pt-3.5 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-blue-100">
+          <span id="resInsuranceSummary">Truck / Pick Up &bull; 0 Thn Allrisk + 4 Thn TLO</span>
+          <span id="resRateBadge" class="font-semibold text-white tabular-nums">Rate: 4,092%</span>
+        </div>
+      </section>
+
+      <!-- 2 Kartu Berdampingan: ADDB & ADDM -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        <!-- ADDB -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">ADDB</h3>
+            <span id="resAddbTenor" class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">Angs 01 s/d 48</span>
+          </div>
+          <div class="space-y-2 text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">TDP</span>
+              <span id="resAddbTdp" class="font-bold text-slate-900 tabular-nums">Rp89.390.000</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <span class="text-slate-500">Pelunasan / Cair</span>
+              <span id="resAddbPelunasan" class="font-bold text-blue-700 tabular-nums">Rp175.610.000</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADDM -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">ADDM</h3>
+            <span id="resAddmTenor" class="text-[11px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-md">Angs 01 s/d 47</span>
+          </div>
+          <div class="space-y-2 text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">TDP</span>
+              <span id="resAddmTdp" class="font-bold text-slate-900 tabular-nums">Rp94.800.000</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <span class="text-slate-500">Pelunasan / Cair</span>
+              <span id="resAddmPelunasan" class="font-bold text-blue-700 tabular-nums">Rp170.200.000</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tombol Salin Ringkasan WhatsApp -->
+      <button id="btnCopyWa" type="button" class="w-full flex items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base py-3.5 px-4 shadow-sm transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        Salin Ringkasan WhatsApp
+      </button>
+
+      <!-- Kartu Rincian Perhitungan -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-6">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3 pb-2 border-b border-slate-100">Rincian Perhitungan</h3>
+        <div class="space-y-2.5 text-sm">
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Harga OTR</span><span id="detOtr" class="font-semibold text-slate-800 tabular-nums">-</span></div>
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Asuransi Komersil</span><span id="detAsuransi" class="font-semibold text-slate-800 tabular-nums">-</span></div>
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Biaya Admin</span><span id="detAdmin" class="font-semibold text-slate-800 tabular-nums">-</span></div>
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Polis Asuransi</span><span id="detPolis" class="font-semibold text-slate-800 tabular-nums">-</span></div>
+          <div class="pt-2.5 mt-1 border-t border-slate-100 space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Rincian TDP</p>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5 text-sm">
+              <div class="flex justify-between gap-3"><span class="text-slate-500">Uang Muka (DP)</span><span id="detTdpDp" class="font-medium text-slate-800 tabular-nums">-</span></div>
+              <div class="flex justify-between gap-3"><span class="text-slate-500">Admin</span><span id="detTdpAdmin" class="font-medium text-slate-800 tabular-nums">-</span></div>
+              <div class="flex justify-between gap-3"><span class="text-slate-500">Polis</span><span id="detTdpPolis" class="font-medium text-slate-800 tabular-nums">-</span></div>
+              <div id="rowTdpProvisi" class="hidden flex justify-between gap-3"><span class="text-slate-500">Provisi</span><span id="detTdpProvisi" class="font-medium text-slate-800 tabular-nums">-</span></div>
+              <div class="flex justify-between gap-3 pt-1.5 border-t border-slate-200"><span class="font-bold text-slate-800">TDP</span><span id="detRincianTdp" class="font-bold text-slate-900 tabular-nums">-</span></div>
+            </div>
+          </div>
+          <!-- Dropdown Rincian Pokok Hutang & A/R -->
+          <div class="pt-2">
+            <div class="rounded-xl border border-slate-200/80 overflow-hidden bg-slate-50/50">
+              <button id="togglePh" type="button" class="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-100/80 transition">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Rincian Pokok Hutang &amp; Bunga</span>
+                <svg id="chevronPh" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              <div id="phBody" class="accordion-content hidden border-t border-slate-200/80 bg-white">
+                <div class="p-3 space-y-1.5 text-sm">
+                  <div class="flex justify-between gap-3"><span class="text-slate-500">Pokok Hutang</span><span id="detPhMurni" class="font-medium text-slate-800 tabular-nums">-</span></div>
+                  <div class="flex justify-between gap-3"><span class="text-slate-500">Bunga</span><span id="detBungaMurni" class="font-medium text-slate-800 tabular-nums">-</span></div>
+                  <div class="flex justify-between gap-3 pt-1.5 border-t border-slate-200"><span class="font-bold text-slate-800">A/R Baru</span><span id="detArBaru" class="font-bold text-blue-700 tabular-nums">-</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast Feedback -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-navy-900 text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 flex items-center gap-2 z-50">
+    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span>Berhasil disalin!</span>
+  </div>
+
+  <!-- Modal Panduan Install Aplikasi -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-sm font-bold">Pasang sebagai Aplikasi</h3>
+        <button id="closeInstallModal" type="button" class="text-slate-300 hover:text-white transition" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-sm text-slate-600">
+        <p class="font-medium text-slate-800">Anda bisa menambahkan kalkulator ini ke layar utama HP atau Desktop:</p>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2 text-xs">
+          <div>
+            <p class="font-bold text-slate-800">Android (Chrome)</p>
+            <p>Ketuk ikon titik tiga (&#8942;) di kanan atas &rarr; pilih <strong>Tambahkan ke layar utama</strong> / <strong>Install aplikasi</strong>.</p>
+          </div>
+          <div class="pt-2 border-t border-slate-200">
+            <p class="font-bold text-slate-800">iPhone / iPad (Safari)</p>
+            <p>Ketuk tombol <strong>Bagikan (Share)</strong> &rarr; pilih <strong>Tambah ke Layar Utama</strong>.</p>
+          </div>
+          <div class="pt-2 border-t border-slate-200">
+            <p class="font-bold text-slate-800">PC / Laptop (Chrome / Edge)</p>
+            <p>Klik ikon <strong>Install</strong> di ujung kanan kolom alamat browser.</p>
+          </div>
+        </div>
+        <button id="okInstallModal" type="button" class="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 text-sm transition">
+          Mengerti
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA TARIF ASURANSI KOMERSIL (EXACT dari sheet ASURANSI (2))
+    // =========================================================================
+    const INSURANCE_BRACKETS = [
+      { max: 125000000, label: "≤ 125 jt" },
+      { max: 156250000, label: ">125 - 156,25 jt" },
+      { max: 178571428.57, label: ">156,25 - 178,57 jt" },
+      { max: 200000000, label: ">178,57 - 200 jt" },
+      { max: 250000000, label: ">200 - 250 jt" },
+      { max: 285714285.71, label: ">250 - 285,71 jt" },
+      { max: 400000000, label: ">285,71 - 400 jt" },
+      { max: 500000000, label: ">400 - 500 jt" },
+      { max: 571428571.42, label: ">500 - 571,43 jt" },
+      { max: 800000000, label: ">571,43 - 800 jt" },
+      { max: 1000000000, label: ">800 jt - 1 M" },
+      { max: 1142857143, label: ">1 - 1,14 M" },
+      { max: Infinity, label: "> 1,14 M" }
+    ];
+
+    const INSURANCE_RATES = {"passenger": {"5": {"5": [0.158, 0.1531, 0.14526, 0.1384, 0.1318, 0.12124, 0.112, 0.1092, 0.10472, 0.1008, 0.0973, 0.0917, 0.0868], "4": [0.1377, 0.1328, 0.12496, 0.12097, 0.11437, 0.10381, 0.09905, 0.09625, 0.09177, 0.08932, 0.08582, 0.08022, 0.07721], "3": [0.1174, 0.1125, 0.10466, 0.10354, 0.09694, 0.08638, 0.0861, 0.0833, 0.07882, 0.07784, 0.07434, 0.06874, 0.06762], "2": [0.0942, 0.0893, 0.08474, 0.08362, 0.07702, 0.07158, 0.0713, 0.0685, 0.0657, 0.06472, 0.06122, 0.05778, 0.05666], "1": [0.071, 0.0661, 0.06482, 0.0637, 0.0571, 0.05678, 0.0565, 0.0537, 0.05258, 0.0516, 0.0481, 0.04682, 0.0457], "0": [0.042, 0.0412, 0.03992, 0.0388, 0.0386, 0.03828, 0.038, 0.0373, 0.03618, 0.0352, 0.0344, 0.03312, 0.032]}, "4": {"4": [0.13035, 0.12545, 0.11761, 0.11418, 0.10758, 0.09702, 0.0924, 0.0896, 0.08512, 0.08316, 0.07966, 0.07406, 0.07161], "3": [0.11005, 0.10515, 0.09731, 0.09675, 0.09015, 0.07959, 0.07945, 0.07665, 0.07217, 0.07168, 0.06818, 0.06258, 0.06202], "2": [0.08685, 0.08195, 0.07739, 0.07683, 0.07023, 0.06479, 0.06465, 0.06185, 0.05905, 0.05856, 0.05506, 0.05162, 0.05106], "1": [0.06365, 0.05875, 0.05747, 0.05691, 0.05031, 0.04999, 0.04985, 0.04705, 0.04593, 0.04544, 0.04194, 0.04066, 0.0401], "0": [0.03465, 0.03385, 0.03257, 0.03201, 0.03181, 0.03149, 0.03135, 0.03065, 0.02953, 0.02904, 0.02824, 0.02696, 0.0264]}, "3": {"3": [0.1027, 0.0978, 0.08996, 0.08996, 0.08336, 0.0728, 0.0728, 0.07, 0.06552, 0.06552, 0.06202, 0.05642, 0.05642], "2": [0.0795, 0.0746, 0.07004, 0.07004, 0.06344, 0.058, 0.058, 0.0552, 0.0524, 0.0524, 0.0489, 0.04546, 0.04546], "1": [0.0563, 0.0514, 0.05012, 0.05012, 0.04352, 0.0432, 0.0432, 0.0404, 0.03928, 0.03928, 0.03578, 0.0345, 0.0345], "0": [0.0273, 0.0265, 0.02522, 0.02522, 0.02502, 0.0247, 0.0247, 0.024, 0.02288, 0.02288, 0.02208, 0.0208, 0.0208]}, "2": {"2": [0.0711, 0.0662, 0.06228, 0.06228, 0.05568, 0.0504, 0.0504, 0.0476, 0.04536, 0.04536, 0.04186, 0.03906, 0.03906], "1": [0.0479, 0.043, 0.04236, 0.04236, 0.03576, 0.0356, 0.0356, 0.0328, 0.03224, 0.03224, 0.02874, 0.0281, 0.0281], "0": [0.0189, 0.0181, 0.01746, 0.01746, 0.01726, 0.0171, 0.0171, 0.0164, 0.01584, 0.01584, 0.01504, 0.0144, 0.0144]}, "1": {"1": [0.0395, 0.0346, 0.0346, 0.0346, 0.028, 0.028, 0.028, 0.0252, 0.0252, 0.0252, 0.0217, 0.0217, 0.0217], "0": [0.0105, 0.0097, 0.0097, 0.0097, 0.0095, 0.0095, 0.0095, 0.0088, 0.0088, 0.0088, 0.008, 0.008, 0.008]}}, "truck": {"5": {"5": 0.146, "4": 0.12913, "3": 0.11226, "2": 0.09298, "1": 0.0737, "0": 0.0496}, "4": {"4": 0.12045, "3": 0.10358, "2": 0.0843, "1": 0.06502, "0": 0.04092}, "3": {"3": 0.0949, "2": 0.07562, "1": 0.05634, "0": 0.03224}, "2": {"2": 0.0657, "1": 0.04642, "0": 0.02232}, "1": {"1": 0.0365, "0": 0.0124}}, "microbus": {"5": {"5": 0.12, "4": 0.10705, "3": 0.0941, "2": 0.0793, "1": 0.0645, "0": 0.046}, "4": {"4": 0.099, "3": 0.08605, "2": 0.07125, "1": 0.05645, "0": 0.03795}, "3": {"3": 0.078, "2": 0.0632, "1": 0.0484, "0": 0.0299}, "2": {"2": 0.054, "1": 0.0392, "0": 0.0207}, "1": {"1": 0.03, "0": 0.0115}}};
+
+    // Label tampilan kategori kendaraan
+    const CATEGORY_LABELS = {
+      passenger: "Passenger (Komersil)",
+      truck: "Truck / Pick Up / Box",
+      microbus: "Microbus / Bus"
+    };
+
+    // =========================================================================
+    // STATE APLIKASI
+    // =========================================================================
+    const state = {
+      tenor: 4,
+      dpMode: 'rp',       // 'rp' atau 'pct'
+      category: 'truck',  // 'passenger' | 'truck' | 'microbus'
+      allriskYears: 0,
+      tloYears: 4,
+      lastSummary: ''
+    };
+
+    // Referensi elemen DOM
+    const el = {
+      inputOtr: document.getElementById('inputOtr'),
+      inputDp: document.getElementById('inputDp'),
+      dpModeRp: document.getElementById('dpModeRp'),
+      dpModePct: document.getElementById('dpModePct'),
+      dpPrefix: document.getElementById('dpPrefix'),
+      dpSuffix: document.getElementById('dpSuffix'),
+      dpEquivalent: document.getElementById('dpEquivalent'),
+      tenorBtns: document.querySelectorAll('.tenor-btn'),
+      catBtns: document.querySelectorAll('.cat-btn'),
+      btnAllriskMinus: document.getElementById('btnAllriskMinus'),
+      btnAllriskPlus: document.getElementById('btnAllriskPlus'),
+      btnTloMinus: document.getElementById('btnTloMinus'),
+      btnTloPlus: document.getElementById('btnTloPlus'),
+      valAllrisk: document.getElementById('valAllrisk'),
+      valTlo: document.getElementById('valTlo'),
+      insuranceBracketBadge: document.getElementById('insuranceBracketBadge'),
+      insuranceRatePct: document.getElementById('insuranceRatePct'),
+      insuranceNominal: document.getElementById('insuranceNominal'),
+      inputBunga: document.getElementById('inputBunga'),
+      bungaError: document.getElementById('bungaError'),
+      inputAdmin: document.getElementById('inputAdmin'),
+      adminError: document.getElementById('adminError'),
+      inputPolis: document.getElementById('inputPolis'),
+      inputProvisi: document.getElementById('inputProvisi'),
+      inputAkd: document.getElementById('inputAkd'),
+      inputAcp: document.getElementById('inputAcp'),
+      toggleSettings: document.getElementById('toggleSettings'),
+      settingsBody: document.getElementById('settingsBody'),
+      chevronSettings: document.getElementById('chevronSettings'),
+      lockedState: document.getElementById('lockedState'),
+      lockedMessage: document.getElementById('lockedMessage'),
+      resultsContainer: document.getElementById('resultsContainer'),
+      resAngsuran: document.getElementById('resAngsuran'),
+      resTenorBadge: document.getElementById('resTenorBadge'),
+      resAddbTenor: document.getElementById('resAddbTenor'),
+      resAddmTenor: document.getElementById('resAddmTenor'),
+      resInsuranceSummary: document.getElementById('resInsuranceSummary'),
+      resRateBadge: document.getElementById('resRateBadge'),
+      resAddbTdp: document.getElementById('resAddbTdp'),
+      resAddbPelunasan: document.getElementById('resAddbPelunasan'),
+      resAddmTdp: document.getElementById('resAddmTdp'),
+      resAddmPelunasan: document.getElementById('resAddmPelunasan'),
+      btnCopyWa: document.getElementById('btnCopyWa'),
+      btnReset: document.getElementById('btnReset'),
+      toast: document.getElementById('toast'),
+      // Rincian
+      detOtr: document.getElementById('detOtr'),
+      detAsuransi: document.getElementById('detAsuransi'),
+      detAdmin: document.getElementById('detAdmin'),
+      detPolis: document.getElementById('detPolis'),
+      detTdpDp: document.getElementById('detTdpDp'),
+      detTdpAdmin: document.getElementById('detTdpAdmin'),
+      detTdpPolis: document.getElementById('detTdpPolis'),
+      rowTdpProvisi: document.getElementById('rowTdpProvisi'),
+      detTdpProvisi: document.getElementById('detTdpProvisi'),
+      detRincianTdp: document.getElementById('detRincianTdp'),
+      togglePh: document.getElementById('togglePh'),
+      phBody: document.getElementById('phBody'),
+      chevronPh: document.getElementById('chevronPh'),
+      detPhMurni: document.getElementById('detPhMurni'),
+      detBungaMurni: document.getElementById('detBungaMurni'),
+      detArBaru: document.getElementById('detArBaru'),
+    };
+
+    // =========================================================================
+    // HELPER FORMATTING & PARSING
+    // =========================================================================
+    function formatRupiah(num) {
+      const rounded = Math.round(num);
+      const sign = rounded < 0 ? '-' : '';
+      return sign + 'Rp' + Math.abs(rounded).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function formatThousands(val) {
+      const digits = String(val).replace(/[^\d]/g, '');
+      if (!digits) return '';
+      return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function parseRupiahInput(str) {
+      const digits = String(str).replace(/[^\d]/g, '');
+      return digits ? parseFloat(digits) : 0;
+    }
+
+    function formatPercent(val, decimals = 2) {
+      return val.toFixed(decimals).replace('.', ',') + '%';
+    }
+
+    function getInsuranceInfo(otr, category, tenor, allriskYears) {
+      const rateEntry = INSURANCE_RATES[category]?.[String(tenor)]?.[String(allriskYears)];
+      if (category === 'passenger' && Array.isArray(rateEntry)) {
+        const idx = INSURANCE_BRACKETS.findIndex(b => otr <= b.max);
+        const safeIdx = idx === -1 ? INSURANCE_BRACKETS.length - 1 : idx;
+        return {
+          rate: rateEntry[safeIdx],
+          bracketLabel: INSURANCE_BRACKETS[safeIdx].label
+        };
+      }
+      return {
+        rate: typeof rateEntry === 'number' ? rateEntry : 0,
+        bracketLabel: ''
+      };
+    }
+
+    // =========================================================================
+    // UPDATE TAMPILAN TOGGLE / TOMBOL AKTIF
+    // =========================================================================
+    function renderControls() {
+      // Tenor buttons
+      el.tenorBtns.forEach(btn => {
+        const isActive = parseInt(btn.dataset.tenor, 10) === state.tenor;
+        btn.className = isActive
+          ? 'tenor-btn rounded-xl py-2.5 px-1 text-sm font-bold border border-blue-600 bg-blue-600 text-white shadow-sm transition active:scale-95'
+          : 'tenor-btn rounded-xl py-2.5 px-1 text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition active:scale-95';
+      });
+
+      // Category buttons
+      el.catBtns.forEach(btn => {
+        const isActive = btn.dataset.cat === state.category;
+        btn.className = isActive
+          ? 'cat-btn rounded-xl py-2.5 px-2 text-xs sm:text-sm font-bold border border-navy-900 bg-navy-900 text-white shadow-sm transition active:scale-95 text-center leading-tight'
+          : 'cat-btn rounded-xl py-2.5 px-2 text-xs sm:text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition active:scale-95 text-center leading-tight';
+      });
+
+      // DP mode toggle
+      if (state.dpMode === 'rp') {
+        el.dpModeRp.className = 'px-3 py-1 rounded-md text-xs font-bold bg-white text-blue-700 shadow-sm transition';
+        el.dpModePct.className = 'px-3 py-1 rounded-md text-xs font-bold text-slate-500 hover:text-slate-700 transition';
+        el.dpPrefix.classList.remove('hidden');
+        el.dpSuffix.classList.add('hidden');
+        el.inputDp.classList.remove('pl-4');
+        el.inputDp.classList.add('pl-10');
+        el.inputDp.setAttribute('inputmode', 'numeric');
+      } else {
+        el.dpModePct.className = 'px-3 py-1 rounded-md text-xs font-bold bg-white text-blue-700 shadow-sm transition';
+        el.dpModeRp.className = 'px-3 py-1 rounded-md text-xs font-bold text-slate-500 hover:text-slate-700 transition';
+        el.dpPrefix.classList.add('hidden');
+        el.dpSuffix.classList.remove('hidden');
+        el.inputDp.classList.remove('pl-10');
+        el.inputDp.classList.add('pl-4');
+        el.inputDp.setAttribute('inputmode', 'decimal');
+      }
+
+      // Allrisk / TLO values
+      el.valAllrisk.textContent = state.allriskYears;
+      el.valTlo.textContent = state.tloYears;
+    }
+
+    // =========================================================================
+    // KALKULASI UTAMA (Persis rumus sheet ISO (2))
+    // =========================================================================
+    function calculate() {
+      const otr = parseRupiahInput(el.inputOtr.value);
+      const tenor = state.tenor;
+
+      // Hitung DP dalam Rp & %
+      let dp = 0;
+      if (state.dpMode === 'rp') {
+        dp = parseRupiahInput(el.inputDp.value);
+        const pct = otr > 0 ? (dp / otr) * 100 : 0;
+        el.dpEquivalent.textContent = `Setara dengan ${formatPercent(pct, 2)} dari OTR`;
+      } else {
+        const rawPct = parseFloat(String(el.inputDp.value).replace(',', '.'));
+        const pct = isNaN(rawPct) ? 0 : rawPct;
+        dp = otr * (pct / 100);
+        el.dpEquivalent.textContent = `Setara dengan ${formatRupiah(dp)}`;
+      }
+
+      // Asuransi
+      const ins = getInsuranceInfo(otr, state.category, tenor, state.allriskYears);
+      const rateAsuransi = ins.rate;
+      const asuransi = otr * rateAsuransi;
+
+      el.insuranceRatePct.textContent = formatPercent(rateAsuransi * 100, 3);
+      el.insuranceNominal.textContent = formatRupiah(asuransi);
+      if (state.category === 'passenger' && ins.bracketLabel) {
+        el.insuranceBracketBadge.textContent = `Range: ${ins.bracketLabel}`;
+        el.insuranceBracketBadge.classList.remove('hidden');
+      } else {
+        el.insuranceBracketBadge.classList.add('hidden');
+      }
+
+      // Pengaturan tambahan
+      const adminRaw = el.inputAdmin.value.trim();
+      const admin = adminRaw === '' ? NaN : parseRupiahInput(adminRaw);
+      const polis = parseRupiahInput(el.inputPolis.value);
+      const provisi = parseRupiahInput(el.inputProvisi.value);
+      const akdPersen = parseFloat(el.inputAkd.value) || 0;
+      const acpPersen = parseFloat(el.inputAcp.value) || 0;
+
+      // Validasi KETAT Biaya Admin minimal Rp 1.600.000
+      const isAdminValid = !isNaN(admin) && admin >= 1600000;
+      if (!isAdminValid) {
+        el.adminError.classList.remove('hidden');
+        el.inputAdmin.classList.add('border-red-500', 'bg-red-50/40', 'text-red-700');
+        el.inputAdmin.classList.remove('border-slate-300', 'bg-slate-50/50', 'text-slate-900');
+      } else {
+        el.adminError.classList.add('hidden');
+        el.inputAdmin.classList.remove('border-red-500', 'bg-red-50/40', 'text-red-700');
+        el.inputAdmin.classList.add('border-slate-300', 'bg-slate-50/50', 'text-slate-900');
+      }
+
+      // Validasi KETAT Bunga Jual minimal 6%
+      const bungaRaw = el.inputBunga.value.trim();
+      const bungaJual = bungaRaw === '' ? NaN : parseFloat(bungaRaw.replace(',', '.'));
+      const isBungaValid = !isNaN(bungaJual) && bungaJual >= 6;
+
+      if (!isBungaValid) {
+        el.bungaError.classList.remove('hidden');
+        el.inputBunga.classList.add('border-red-500', 'bg-red-50/40', 'text-red-700');
+        el.inputBunga.classList.remove('border-slate-300', 'bg-slate-50/50', 'text-slate-900');
+      } else {
+        el.bungaError.classList.add('hidden');
+        el.inputBunga.classList.remove('border-red-500', 'bg-red-50/40', 'text-red-700');
+        el.inputBunga.classList.add('border-slate-300', 'bg-slate-50/50', 'text-slate-900');
+      }
+
+      // Kunci hasil jika salah satu validasi gagal
+      if (!isAdminValid || !isBungaValid) {
+        const errors = [];
+        if (!isAdminValid) errors.push('Biaya admin minimal <strong>Rp 1.600.000</strong>');
+        if (!isBungaValid) errors.push('Bunga jual: <strong>Silahkan Di input</strong>');
+        el.lockedMessage.innerHTML = errors.join(' dan ') + '. Perbaiki input untuk melihat simulasi angsuran.';
+        el.lockedState.classList.remove('hidden');
+        el.resultsContainer.classList.add('hidden');
+        return;
+      }
+
+      el.lockedState.classList.add('hidden');
+      el.resultsContainer.classList.remove('hidden');
+
+      // Rumus inti ISO (2)
+      const akd = otr * (akdPersen / 100);
+      const totalCost = otr + asuransi + admin + polis + provisi + akd;
+      const tdpAddb = dp + admin + polis + provisi;
+      const phMurni = totalCost - tdpAddb;
+      const bungaMurni = phMurni * (bungaJual * tenor) / 100;
+      const arMurni = phMurni + bungaMurni;
+      const premiAcp = arMurni * acpPersen / 100;
+      const phBaru = phMurni + premiAcp;
+      const bungaBaru = phBaru * (bungaJual * tenor) / 100;
+      const arBaru = phBaru + bungaBaru;
+      const tenorBulan = tenor * 12;
+      const angsuran = Math.ceil((arBaru / tenorBulan) / 10000) * 10000;
+
+      // ADDB & ADDM
+      const pelunasanAddb = otr - tdpAddb;
+      const tdpAddm = tdpAddb + angsuran;
+      const pelunasanAddm = otr - tdpAddm;
+      const pad2 = n => String(n).padStart(2, '0');
+
+      // Render Hasil Utama
+      el.resAngsuran.textContent = formatRupiah(angsuran);
+      el.resTenorBadge.textContent = `${tenorBulan} Bulan`;
+      el.resAddbTenor.textContent = `Angs 01 s/d ${pad2(tenorBulan)}`;
+      el.resAddmTenor.textContent = `Angs 01 s/d ${pad2(Math.max(1, tenorBulan - 1))}`;
+      el.resInsuranceSummary.textContent = `${CATEGORY_LABELS[state.category]} • ${state.allriskYears} Thn Allrisk + ${state.tloYears} Thn TLO`;
+      el.resRateBadge.textContent = `Rate: ${formatPercent(rateAsuransi * 100, 3)}`;
+
+      el.resAddbTdp.textContent = formatRupiah(tdpAddb);
+      el.resAddbPelunasan.textContent = formatRupiah(pelunasanAddb);
+      el.resAddmTdp.textContent = formatRupiah(tdpAddm);
+      el.resAddmPelunasan.textContent = formatRupiah(pelunasanAddm);
+
+      // Render Rincian
+      el.detOtr.textContent = formatRupiah(otr);
+      el.detAsuransi.textContent = formatRupiah(asuransi);
+      el.detAdmin.textContent = formatRupiah(admin);
+      el.detPolis.textContent = formatRupiah(polis);
+      el.detTdpDp.textContent = formatRupiah(dp);
+      el.detTdpAdmin.textContent = formatRupiah(admin);
+      el.detTdpPolis.textContent = formatRupiah(polis);
+      el.detTdpProvisi.textContent = formatRupiah(provisi);
+      el.rowTdpProvisi.classList.toggle('hidden', provisi <= 0);
+      el.detRincianTdp.textContent = formatRupiah(tdpAddb);
+      el.detPhMurni.textContent = formatRupiah(phMurni);
+      el.detBungaMurni.textContent = formatRupiah(bungaMurni);
+      el.detArBaru.textContent = formatRupiah(arBaru);
+
+      // Siapkan teks WhatsApp
+      const dpPctText = otr > 0 ? formatPercent((dp / otr) * 100, 2) : '0%';
+      state.lastSummary = [
+        `*SIMULASI KREDIT KENDARAAN*`,
+        `Harga OTR: ${formatRupiah(otr)}`,
+        `Tenor: ${tenor} Tahun (${tenorBulan} Bulan)`,
+        `DP Murni: ${formatRupiah(dp)} (${dpPctText})`,
+        `Biaya Admin: ${formatRupiah(admin)}`,
+        `Asuransi: Komersil - ${CATEGORY_LABELS[state.category]}`,
+        `Coverage: ${state.allriskYears} Thn Allrisk / ${state.tloYears} Thn TLO (${formatPercent(rateAsuransi * 100, 3)})`,
+        `Bunga Jual: ${String(bungaJual).replace('.', ',')}% flat/thn`,
+        ``,
+        `*Angsuran: ${formatRupiah(angsuran)} / bulan*`,
+        ``,
+        `• *ADDB* (01 s/d ${pad2(tenorBulan)})`,
+        `  TDP: ${formatRupiah(tdpAddb)}`,
+        `  Pelunasan: ${formatRupiah(pelunasanAddb)}`,
+        `• *ADDM* (01 s/d ${pad2(Math.max(1, tenorBulan - 1))})`,
+        `  TDP: ${formatRupiah(tdpAddm)}`,
+        `  Pelunasan: ${formatRupiah(pelunasanAddm)}`
+      ].join('\n');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    // Auto-format pemisah ribuan titik untuk input rupiah
+    [el.inputOtr, el.inputAdmin, el.inputPolis, el.inputProvisi].forEach(input => {
+      input.addEventListener('input', () => {
+        const formatted = formatThousands(input.value);
+        input.value = formatted;
+        calculate();
+      });
+    });
+
+    el.inputDp.addEventListener('input', () => {
+      if (state.dpMode === 'rp') {
+        el.inputDp.value = formatThousands(el.inputDp.value);
+      }
+      calculate();
+    });
+
+    // Toggle DP Rp / %
+    el.dpModeRp.addEventListener('click', () => {
+      if (state.dpMode === 'rp') return;
+      const otr = parseRupiahInput(el.inputOtr.value);
+      const pct = parseFloat(String(el.inputDp.value).replace(',', '.')) || 0;
+      const dpRp = Math.round(otr * (pct / 100));
+      state.dpMode = 'rp';
+      el.inputDp.value = formatThousands(dpRp);
+      renderControls();
+      calculate();
+    });
+
+    el.dpModePct.addEventListener('click', () => {
+      if (state.dpMode === 'pct') return;
+      const otr = parseRupiahInput(el.inputOtr.value);
+      const dpRp = parseRupiahInput(el.inputDp.value);
+      const pct = otr > 0 ? ((dpRp / otr) * 100).toFixed(2) : '0';
+      state.dpMode = 'pct';
+      el.inputDp.value = pct;
+      renderControls();
+      calculate();
+    });
+
+    // Tenor buttons (otomatis kunci Allrisk + TLO = Tenor)
+    el.tenorBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const newTenor = parseInt(btn.dataset.tenor, 10);
+        state.tenor = newTenor;
+        if (state.allriskYears > newTenor) {
+          state.allriskYears = newTenor;
+        }
+        state.tloYears = newTenor - state.allriskYears;
+        renderControls();
+        calculate();
+      });
+    });
+
+    // Kategori Asuransi
+    el.catBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.category = btn.dataset.cat;
+        renderControls();
+        calculate();
+      });
+    });
+
+    // Stepper Allrisk & TLO (saling mengunci)
+    el.btnAllriskPlus.addEventListener('click', () => {
+      if (state.allriskYears < state.tenor) {
+        state.allriskYears += 1;
+        state.tloYears = state.tenor - state.allriskYears;
+        renderControls();
+        calculate();
+      }
+    });
+    el.btnAllriskMinus.addEventListener('click', () => {
+      if (state.allriskYears > 0) {
+        state.allriskYears -= 1;
+        state.tloYears = state.tenor - state.allriskYears;
+        renderControls();
+        calculate();
+      }
+    });
+    el.btnTloPlus.addEventListener('click', () => {
+      if (state.tloYears < state.tenor) {
+        state.tloYears += 1;
+        state.allriskYears = state.tenor - state.tloYears;
+        renderControls();
+        calculate();
+      }
+    });
+    el.btnTloMinus.addEventListener('click', () => {
+      if (state.tloYears > 0) {
+        state.tloYears -= 1;
+        state.allriskYears = state.tenor - state.tloYears;
+        renderControls();
+        calculate();
+      }
+    });
+
+    // Input angka desimal lainnya
+    [el.inputBunga, el.inputAkd, el.inputAcp].forEach(input => {
+      input.addEventListener('input', calculate);
+    });
+
+    // Akordeon Pengaturan Tambahan
+    function setupAccordion(btn, body, chevron) {
+      if (!btn || !body || !chevron) return;
+      btn.addEventListener('click', () => {
+        const isHidden = body.classList.contains('hidden');
+        body.classList.toggle('hidden', !isHidden);
+        chevron.classList.toggle('rotate-180', isHidden);
+      });
+    }
+    setupAccordion(el.toggleSettings, el.settingsBody, el.chevronSettings);
+    setupAccordion(el.togglePh, el.phBody, el.chevronPh);
+
+    // Salin Ringkasan WhatsApp (menggunakan execCommand untuk kompatibilitas iFrame)
+    function showToast(msg) {
+      el.toast.querySelector('span').textContent = msg;
+      el.toast.classList.remove('opacity-0');
+      el.toast.classList.add('opacity-100');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        el.toast.classList.remove('opacity-100');
+        el.toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    el.btnCopyWa.addEventListener('click', () => {
+      if (!state.lastSummary) return;
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = state.lastSummary;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Berhasil disalin!');
+      } catch (e) {
+        showToast('Gagal menyalin');
+      }
+    });
+
+    // Reset Default
+    el.btnReset.addEventListener('click', () => {
+      state.tenor = 4;
+      state.dpMode = 'rp';
+      state.category = 'truck';
+      state.allriskYears = 0;
+      state.tloYears = 4;
+      el.inputOtr.value = '265.000.000';
+      el.inputDp.value = '87.740.000';
+      el.inputBunga.value = '9.5';
+      el.inputAdmin.value = '1.600.000';
+      el.inputPolis.value = '50.000';
+      el.inputProvisi.value = '0';
+      el.inputAkd.value = '0';
+      el.inputAcp.value = '0';
+      renderControls();
+      calculate();
+      showToast('Kembali ke default');
+    });
+
+    // Inisialisasi awal
+    renderControls();
+    calculate();
+
+    // =========================================================================
+    // SETUP PWA (Web App Manifest & Ikon Dinamis dalam 1 File)
+    // =========================================================================
+    (function setupPWA() {
+      const btnInstallApp = document.getElementById('btnInstallApp');
+      const installModal = document.getElementById('installModal');
+      const closeInstallModal = document.getElementById('closeInstallModal');
+      const okInstallModal = document.getElementById('okInstallModal');
+
+      try {
+        // Ikon SVG aplikasi (mobil + aksen biru navy)
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f172a"/><rect x="56" y="56" width="400" height="400" rx="84" fill="#2563eb"/><path d="M128 296l34-92a36 36 0 0 1 34-24h120a36 36 0 0 1 34 24l34 92v56a20 20 0 0 1-20 20h-22a20 20 0 0 1-20-20v-16H190v16a20 20 0 0 1-20 20h-22a20 20 0 0 1-20-20v-56z" fill="#ffffff"/><circle cx="184" cy="292" r="18" fill="#0f172a"/><circle cx="328" cy="292" r="18" fill="#0f172a"/><path d="M182 222l-18 44h184l-18-44H182z" fill="#dbeafe"/></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconUrl;
+        document.head.appendChild(appleIcon);
+
+        const manifest = {
+          name: 'Simulasi Kredit Kendaraan',
+          short_name: 'Simulasi Kredit',
+          description: 'Kalkulator simulasi kredit kendaraan dengan tarif asuransi komersil otomatis.',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#0f172a',
+          orientation: 'portrait',
+          icons: [
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+      } catch (err) {
+        console.warn('PWA manifest tidak dapat dibuat:', err);
+      }
+
+      let deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+
+      function openModal() {
+        installModal?.classList.remove('hidden');
+      }
+      function closeModal() {
+        installModal?.classList.add('hidden');
+      }
+
+      btnInstallApp?.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+        } else {
+          openModal();
+        }
+      });
+
+      closeInstallModal?.addEventListener('click', closeModal);
+      okInstallModal?.addEventListener('click', closeModal);
+      installModal?.addEventListener('click', (e) => {
+        if (e.target === installModal) closeModal();
+      });
+
+      window.addEventListener('appinstalled', () => {
+        btnInstallApp?.classList.add('hidden');
+        showToast('Aplikasi berhasil dipasang!');
+      });
+    })();
+  </script>
+</body>
+</html>
