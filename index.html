@@ -157,6 +157,30 @@
         <p id="dpEquivalent" class="mt-1.5 text-xs font-medium text-slate-500 tabular-nums">Setara dengan 33,11% dari OTR</p>
       </div>
 
+      <!-- 3b. TDP Manual (ADDB / ADDM) -->
+      <div class="rounded-xl bg-blue-50/60 border border-blue-200/80 p-3.5">
+        <div class="flex items-center justify-between mb-1.5 gap-2">
+          <label for="inputTdp" class="text-sm font-semibold text-slate-700">TDP (Input Manual)</label>
+          <!-- Toggle ADDB / ADDM -->
+          <div class="inline-flex rounded-lg bg-white p-0.5 border border-blue-200 shadow-sm">
+            <button id="tdpModeAddb" type="button" class="px-3 py-1 rounded-md text-xs font-bold transition">ADDB</button>
+            <button id="tdpModeAddm" type="button" class="px-3 py-1 rounded-md text-xs font-bold transition">ADDM</button>
+          </div>
+        </div>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 font-semibold text-sm pointer-events-none">Rp</span>
+          <input
+            id="inputTdp"
+            type="text"
+            inputmode="numeric"
+            value="89.390.000"
+            class="w-full rounded-xl border border-blue-200 bg-white pl-10 pr-4 py-3 text-slate-900 font-semibold tabular-nums focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition"
+            placeholder="0"
+          />
+        </div>
+        <p id="tdpHint" class="mt-1.5 text-[11px] font-medium text-slate-500">Ubah nilai TDP untuk menyesuaikan DP secara otomatis (ADDB).</p>
+      </div>
+
       <!-- 4. Biaya ADMIN (Tepat di bawah DP, minimal Rp 1.600.000) -->
       <div>
         <div class="flex items-center justify-between mb-1.5">
@@ -546,6 +570,7 @@
     const state = {
       tenor: 4,
       dpMode: 'rp',       // 'rp' atau 'pct'
+      tdpMode: 'addb',    // 'addb' atau 'addm'
       category: 'truck',  // 'passenger' | 'truck' | 'microbus'
       allriskYears: 0,
       tloYears: 4,
@@ -561,6 +586,10 @@
       dpPrefix: document.getElementById('dpPrefix'),
       dpSuffix: document.getElementById('dpSuffix'),
       dpEquivalent: document.getElementById('dpEquivalent'),
+      inputTdp: document.getElementById('inputTdp'),
+      tdpModeAddb: document.getElementById('tdpModeAddb'),
+      tdpModeAddm: document.getElementById('tdpModeAddm'),
+      tdpHint: document.getElementById('tdpHint'),
       tenorBtns: document.querySelectorAll('.tenor-btn'),
       catBtns: document.querySelectorAll('.cat-btn'),
       btnAllriskMinus: document.getElementById('btnAllriskMinus'),
@@ -699,6 +728,17 @@
         el.inputDp.setAttribute('inputmode', 'decimal');
       }
 
+      // TDP mode toggle (ADDB / ADDM)
+      if (state.tdpMode === 'addb') {
+        el.tdpModeAddb.className = 'px-3 py-1 rounded-md text-xs font-bold bg-blue-600 text-white shadow-sm transition';
+        el.tdpModeAddm.className = 'px-3 py-1 rounded-md text-xs font-bold text-slate-500 hover:text-slate-700 transition';
+        el.tdpHint.textContent = 'Ubah nilai TDP untuk menyesuaikan DP secara otomatis (ADDB).';
+      } else {
+        el.tdpModeAddm.className = 'px-3 py-1 rounded-md text-xs font-bold bg-blue-600 text-white shadow-sm transition';
+        el.tdpModeAddb.className = 'px-3 py-1 rounded-md text-xs font-bold text-slate-500 hover:text-slate-700 transition';
+        el.tdpHint.textContent = 'Ubah nilai TDP untuk menyesuaikan DP secara otomatis (ADDM).';
+      }
+
       // Allrisk / TLO values
       el.valAllrisk.textContent = state.allriskYears;
       el.valTlo.textContent = state.tloYears;
@@ -707,7 +747,8 @@
     // =========================================================================
     // KALKULASI UTAMA (Persis rumus sheet ISO (2))
     // =========================================================================
-    function calculate() {
+    function calculate(options = {}) {
+      const skipTdpSync = Boolean(options.skipTdpSync);
       const otr = parseRupiahInput(el.inputOtr.value);
       const tenor = state.tenor;
 
@@ -841,6 +882,12 @@
       el.resAddmTdp.textContent = formatRupiah(tdpAddm);
       el.resAddmPelunasan.textContent = formatRupiah(pelunasanAddm);
 
+      // Sinkronkan nilai input TDP jika user tidak sedang mengetik di kolom TDP
+      if (!skipTdpSync && el.inputTdp) {
+        const activeTdp = state.tdpMode === 'addm' ? tdpAddm : tdpAddb;
+        el.inputTdp.value = formatThousands(Math.max(0, Math.round(activeTdp)));
+      }
+
       // Render Rincian
       el.detOtr.textContent = formatRupiah(otr);
       el.detAsuransi.textContent = formatRupiah(asuransi);
@@ -894,6 +941,87 @@
       if (state.dpMode === 'rp') {
         el.inputDp.value = formatThousands(el.inputDp.value);
       }
+      calculate();
+    });
+
+    // Hitung balik DP saat user mengetik TDP manual (ADDB / ADDM)
+    function applyManualTdp() {
+      const targetTdp = parseRupiahInput(el.inputTdp.value);
+      const otr = parseRupiahInput(el.inputOtr.value);
+      const tenor = state.tenor;
+      const tenorBulan = tenor * 12;
+      const admin = parseRupiahInput(el.inputAdmin.value);
+      const polis = parseRupiahInput(el.inputPolis.value);
+      const provisi = parseRupiahInput(el.inputProvisi.value);
+      const akdPersen = parseFloat(String(el.inputAkd.value).replace(',', '.')) || 0;
+      const acpPersen = parseFloat(String(el.inputAcp.value).replace(',', '.')) || 0;
+      const bungaJual = parseFloat(String(el.inputBunga.value).replace(',', '.'));
+      const fixedFees = admin + polis + provisi;
+
+      let newDp = 0;
+
+      if (state.tdpMode === 'addb' || isNaN(bungaJual) || otr <= 0) {
+        newDp = targetTdp - fixedFees;
+      } else {
+        // Reverse calculation untuk ADDM: targetTdp = dp + fixedFees + angsuran(dp)
+        const ins = getInsuranceInfo(otr, state.category, tenor, state.allriskYears);
+        const asuransi = otr * ins.rate;
+        const akd = otr * (akdPersen / 100);
+        const base = otr + asuransi + akd;
+        const r = (bungaJual * tenor) / 100;
+        const k = ((1 + r) * (1 + (1 + r) * (acpPersen / 100))) / tenorBulan;
+
+        // Estimasi awal tanpa pembulatan angsuran
+        let dpEst = (1 - k) !== 0
+          ? (targetTdp - fixedFees - base * k) / (1 - k)
+          : (targetTdp - fixedFees);
+
+        // Iterasi singkat agar presisi dengan pembulatan angsuran ke atas Rp10.000
+        for (let i = 0; i < 6; i++) {
+          const phMurni = base - dpEst;
+          const arMurni = phMurni * (1 + r);
+          const premiAcp = arMurni * (acpPersen / 100);
+          const phBaru = phMurni + premiAcp;
+          const arBaru = phBaru * (1 + r);
+          const angsuranEst = Math.ceil((arBaru / tenorBulan) / 10000) * 10000;
+          const nextDp = targetTdp - fixedFees - angsuranEst;
+          if (Math.abs(nextDp - dpEst) < 1) {
+            dpEst = nextDp;
+            break;
+          }
+          dpEst = nextDp;
+        }
+        newDp = dpEst;
+      }
+
+      newDp = Math.max(0, Math.round(newDp));
+
+      if (state.dpMode === 'rp') {
+        el.inputDp.value = formatThousands(newDp);
+      } else {
+        el.inputDp.value = otr > 0 ? ((newDp / otr) * 100).toFixed(2) : '0';
+      }
+
+      calculate({ skipTdpSync: true });
+    }
+
+    el.inputTdp.addEventListener('input', () => {
+      el.inputTdp.value = formatThousands(el.inputTdp.value);
+      applyManualTdp();
+    });
+
+    // Toggle TDP ADDB / ADDM
+    el.tdpModeAddb.addEventListener('click', () => {
+      if (state.tdpMode === 'addb') return;
+      state.tdpMode = 'addb';
+      renderControls();
+      calculate();
+    });
+
+    el.tdpModeAddm.addEventListener('click', () => {
+      if (state.tdpMode === 'addm') return;
+      state.tdpMode = 'addm';
+      renderControls();
       calculate();
     });
 
@@ -1028,6 +1156,7 @@
     el.btnReset.addEventListener('click', () => {
       state.tenor = 4;
       state.dpMode = 'rp';
+      state.tdpMode = 'addb';
       state.category = 'truck';
       state.allriskYears = 0;
       state.tloYears = 4;
