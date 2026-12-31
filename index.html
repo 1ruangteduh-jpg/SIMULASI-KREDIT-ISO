@@ -64,9 +64,15 @@
   <header class="bg-navy-900 text-white shadow-md">
     <div class="max-w-3xl mx-auto px-4 py-5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-blue-600/90 flex items-center justify-center shadow-inner shrink-0">
-          <!-- Inline SVG Car/Calculator Icon -->
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center shadow-sm overflow-hidden shrink-0">
+          <!-- Logo aplikasi (upload file logo.jpeg sejajar dengan index.html di GitHub) -->
+          <img
+            src="logo.jpeg"
+            alt="Logo Isuzu ACC"
+            class="w-full h-full object-cover"
+            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+          />
+          <svg class="hidden w-6 h-6 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 13l2-5a2 2 0 011.9-1.3h10.2A2 2 0 0119 8l2 5m-18 0h18m-18 0v4a1 1 0 001 1h1.5a1.5 1.5 0 003 0h7a1.5 1.5 0 003 0H20a1 1 0 001-1v-4M7.5 13.5h.01M16.5 13.5h.01" />
           </svg>
         </div>
@@ -987,9 +993,14 @@
       const okInstallModal = document.getElementById('okInstallModal');
 
       try {
-        // Ikon SVG aplikasi (mobil + aksen biru navy)
-        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f172a"/><rect x="56" y="56" width="400" height="400" rx="84" fill="#2563eb"/><path d="M128 296l34-92a36 36 0 0 1 34-24h120a36 36 0 0 1 34 24l34 92v56a20 20 0 0 1-20 20h-22a20 20 0 0 1-20-20v-16H190v16a20 20 0 0 1-20 20h-22a20 20 0 0 1-20-20v-56z" fill="#ffffff"/><circle cx="184" cy="292" r="18" fill="#0f172a"/><circle cx="328" cy="292" r="18" fill="#0f172a"/><path d="M182 222l-18 44h184l-18-44H182z" fill="#dbeafe"/></svg>`;
-        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        // Menggunakan file logo.jpeg di folder yang sama dengan index.html (GitHub Pages)
+        const iconUrl = new URL('logo.jpeg', window.location.href).href;
+
+        const favIcon = document.createElement('link');
+        favIcon.rel = 'icon';
+        favIcon.type = 'image/jpeg';
+        favIcon.href = iconUrl;
+        document.head.appendChild(favIcon);
 
         const appleIcon = document.createElement('link');
         appleIcon.rel = 'apple-touch-icon';
@@ -1006,7 +1017,7 @@
           theme_color: '#0f172a',
           orientation: 'portrait',
           icons: [
-            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+            { src: iconUrl, sizes: '512x512', type: 'image/jpeg', purpose: 'any maskable' }
           ]
         };
         const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
