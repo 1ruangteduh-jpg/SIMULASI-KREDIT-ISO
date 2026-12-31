@@ -553,6 +553,585 @@
         showToast('Aplikasi berhasil dipasang!');
       });
     })();
+
+    // =========================================================================
+    // KONSTANTA & TABEL RATE (ASURANSI KOMERSIL & MINIMAL BUNGA ADDB)
+    // =========================================================================
+    const MIN_ADMIN = 950000;
+    const DEFAULT_ADMIN = 1600000;
+    const DEFAULT_PROVISI = 50000;
+    const MIN_DP_PERCENT = 20;
+
+    // Tarif Asuransi per tahun (%) berdasarkan kategori & harga OTR
+    const INSURANCE_RATES = {
+      passenger: [
+        { max: 125000000, label: '≤ Rp125 Jt', allrisk: [3.82, 3.82, 3.82, 3.82, 3.82], tlo: [0.47, 0.47, 0.47, 0.47, 0.47] },
+        { max: 200000000, label: 'Rp125–200 Jt', allrisk: [2.67, 2.67, 2.67, 2.67, 2.67], tlo: [0.63, 0.63, 0.63, 0.63, 0.63] },
+        { max: 400000000, label: 'Rp200–400 Jt', allrisk: [2.18, 2.18, 2.18, 2.18, 2.18], tlo: [0.41, 0.41, 0.41, 0.41, 0.41] },
+        { max: 800000000, label: 'Rp400–800 Jt', allrisk: [1.20, 1.20, 1.20, 1.20, 1.20], tlo: [0.25, 0.25, 0.25, 0.25, 0.25] },
+        { max: Infinity,  label: '> Rp800 Jt',   allrisk: [1.05, 1.05, 1.05, 1.05, 1.05], tlo: [0.20, 0.20, 0.20, 0.20, 0.20] },
+      ],
+      truck: [
+        { max: Infinity, label: 'Komersil Truck', allrisk: [2.42, 2.18, 1.94, 1.69, 1.45], tlo: [0.88, 0.79, 0.70, 0.62, 0.53] },
+      ],
+      microbus: [
+        { max: Infinity, label: 'Komersil Microbus', allrisk: [2.15, 1.94, 1.72, 1.51, 1.29], tlo: [0.78, 0.70, 0.62, 0.55, 0.47] },
+      ],
+    };
+
+    // Faktor penyusutan harga pertanggungan per tahun (Allrisk & TLO)
+    const DEPRECIATION = [1.0, 0.85, 0.75, 0.65, 0.60];
+
+    // Minimal Rate Bunga Flat/Tahun berdasarkan ADDB (Batas Bawah)
+    const MIN_RATE_ADDB = {
+      passenger: {
+        1: { 20: 6.20, 25: 4.50, 30: 4.50 },
+        2: { 20: 6.40, 25: 4.70, 30: 4.70 },
+        3: { 20: 6.90, 25: 5.00, 30: 4.70 },
+        4: { 20: 7.80, 25: 5.60, 30: 5.00 },
+        5: { 20: 8.20, 25: 6.50, 30: 6.15 },
+      },
+      commercial: {
+        1: { 20: 7.88, 25: 7.28, 30: 6.78 },
+        2: { 20: 8.08, 25: 7.38, 30: 6.88 },
+        3: { 20: 8.98, 25: 7.88, 30: 7.38 },
+        4: { 20: 9.78, 25: 8.58, 30: 8.08 },
+        5: null, // Commercial tenor 5 tahun tidak tersedia
+      },
+    };
+
+    // =========================================================================
+    // STATE APLIKASI
+    // =========================================================================
+    const state = {
+      tenor: 4,            // tahun
+      category: 'truck',   // 'passenger' | 'truck' | 'microbus'
+      allriskYears: 0,
+      tloYears: 4,
+      tdpMode: 'addb',     // 'addb' | 'addm'
+      dpSource: 'pct',     // 'pct' | 'tdp'
+      dpNominal: 0,
+      lastWaText: '',
+    };
+
+    // =========================================================================
+    // REFERENSI ELEMEN DOM
+    // =========================================================================
+    const el = {
+      inputOtr: document.getElementById('inputOtr'),
+      inputDp: document.getElementById('inputDp'),
+      dpDisplayRp: document.getElementById('dpDisplayRp'),
+      dpEquivalent: document.getElementById('dpEquivalent'),
+      dpError: document.getElementById('dpError'),
+      inputTdp: document.getElementById('inputTdp'),
+      tdpModeAddb: document.getElementById('tdpModeAddb'),
+      tdpModeAddm: document.getElementById('tdpModeAddm'),
+      tdpHint: document.getElementById('tdpHint'),
+      inputAdmin: document.getElementById('inputAdmin'),
+      adminError: document.getElementById('adminError'),
+      inputBunga: document.getElementById('inputBunga'),
+      bungaMinBadge: document.getElementById('bungaMinBadge'),
+      bungaError: document.getElementById('bungaError'),
+      bungaErrorText: document.getElementById('bungaErrorText'),
+      inputPolis: document.getElementById('inputPolis'),
+      inputProvisi: document.getElementById('inputProvisi'),
+      inputAkd: document.getElementById('inputAkd'),
+      inputAcp: document.getElementById('inputAcp'),
+      valAllrisk: document.getElementById('valAllrisk'),
+      valTlo: document.getElementById('valTlo'),
+      insuranceBracketBadge: document.getElementById('insuranceBracketBadge'),
+      insuranceRatePct: document.getElementById('insuranceRatePct'),
+      insuranceNominal: document.getElementById('insuranceNominal'),
+      lockedState: document.getElementById('lockedState'),
+      lockedMessage: document.getElementById('lockedMessage'),
+      resultsContainer: document.getElementById('resultsContainer'),
+      resAngsuran: document.getElementById('resAngsuran'),
+      resTenorBadge: document.getElementById('resTenorBadge'),
+      resInsuranceSummary: document.getElementById('resInsuranceSummary'),
+      resRateBadge: document.getElementById('resRateBadge'),
+      resAddbTenor: document.getElementById('resAddbTenor'),
+      resAddbTdp: document.getElementById('resAddbTdp'),
+      resAddbPelunasan: document.getElementById('resAddbPelunasan'),
+      resAddmTenor: document.getElementById('resAddmTenor'),
+      resAddmTdp: document.getElementById('resAddmTdp'),
+      resAddmPelunasan: document.getElementById('resAddmPelunasan'),
+      detOtr: document.getElementById('detOtr'),
+      detAsuransi: document.getElementById('detAsuransi'),
+      detAdmin: document.getElementById('detAdmin'),
+      detPolis: document.getElementById('detPolis'),
+      detTdpDp: document.getElementById('detTdpDp'),
+      detTdpAdmin: document.getElementById('detTdpAdmin'),
+      detTdpPolis: document.getElementById('detTdpPolis'),
+      rowTdpProvisi: document.getElementById('rowTdpProvisi'),
+      detTdpProvisi: document.getElementById('detTdpProvisi'),
+      detRincianTdp: document.getElementById('detRincianTdp'),
+      detPhMurni: document.getElementById('detPhMurni'),
+      detBungaMurni: document.getElementById('detBungaMurni'),
+      detArBaru: document.getElementById('detArBaru'),
+      toast: document.getElementById('toast'),
+    };
+
+    // =========================================================================
+    // HELPER FORMATTER & PARSER
+    // =========================================================================
+    function formatNumber(num) {
+      return Math.round(num).toLocaleString('id-ID');
+    }
+
+    function formatRp(num) {
+      return 'Rp' + formatNumber(num);
+    }
+
+    function parseCurrency(str) {
+      if (!str) return 0;
+      const digits = String(str).replace(/[^\d]/g, '');
+      return digits ? parseInt(digits, 10) : 0;
+    }
+
+    function parseDecimal(str) {
+      if (!str) return 0;
+      const normalized = String(str).replace(',', '.').replace(/[^\d.]/g, '');
+      const val = parseFloat(normalized);
+      return Number.isFinite(val) ? val : 0;
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function showToast(message) {
+      if (!el.toast) return;
+      const span = el.toast.querySelector('span');
+      if (span) span.textContent = message;
+      el.toast.classList.remove('opacity-0');
+      el.toast.classList.add('opacity-100');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        el.toast.classList.remove('opacity-100');
+        el.toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function bindCurrencyInput(inputEl, onChange) {
+      if (!inputEl) return;
+      inputEl.addEventListener('input', () => {
+        const val = parseCurrency(inputEl.value);
+        inputEl.value = val > 0 ? formatNumber(val) : '0';
+        onChange();
+      });
+      inputEl.addEventListener('focus', () => {
+        if (inputEl.value === '0') inputEl.select();
+      });
+    }
+
+    // =========================================================================
+    // HELPER PERHITUNGAN ASURANSI & MINIMAL BUNGA
+    // =========================================================================
+    function getInsuranceInfo(otr) {
+      const brackets = INSURANCE_RATES[state.category] || INSURANCE_RATES.truck;
+      const bracket = brackets.find((b) => otr <= b.max) || brackets[brackets.length - 1];
+      let totalRatePct = 0;
+      const totalYears = state.allriskYears + state.tloYears;
+      for (let i = 0; i < totalYears; i++) {
+        const dep = DEPRECIATION[i] ?? 0.6;
+        if (i < state.allriskYears) {
+          totalRatePct += (bracket.allrisk[i] ?? bracket.allrisk[0]) * dep;
+        } else {
+          totalRatePct += (bracket.tlo[i] ?? bracket.tlo[0]) * dep;
+        }
+      }
+      const nominal = Math.round(otr * (totalRatePct / 100));
+      return { bracket, totalRatePct, nominal };
+    }
+
+    function getMinBungaAddb(dpPct) {
+      const group = state.category === 'passenger' ? 'passenger' : 'commercial';
+      const tenorMap = MIN_RATE_ADDB[group][state.tenor];
+      if (!tenorMap) return null; // Commercial tenor 5 tahun terkunci
+      if (dpPct >= 30) return tenorMap[30];
+      if (dpPct >= 25) return tenorMap[25];
+      return tenorMap[20];
+    }
+
+    // =========================================================================
+    // RENDER TOMBOL AKTIF (TENOR, KATEGORI, MODE TDP)
+    // =========================================================================
+    function renderToggleButtons() {
+      document.querySelectorAll('.tenor-btn').forEach((btn) => {
+        const t = parseInt(btn.dataset.tenor, 10);
+        const active = t === state.tenor;
+        btn.className = 'tenor-btn rounded-xl py-2.5 px-1 text-sm font-semibold border transition active:scale-95 ' +
+          (active
+            ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50');
+      });
+
+      document.querySelectorAll('.cat-btn').forEach((btn) => {
+        const active = btn.dataset.cat === state.category;
+        btn.className = 'cat-btn rounded-xl py-2.5 px-2 text-xs sm:text-sm font-semibold border transition active:scale-95 text-center leading-tight ' +
+          (active
+            ? 'bg-navy-900 text-white border-navy-900 shadow-sm'
+            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50');
+      });
+
+      const isAddb = state.tdpMode === 'addb';
+      if (el.tdpModeAddb && el.tdpModeAddm) {
+        el.tdpModeAddb.className = 'px-3 py-1 rounded-md text-xs font-bold transition ' +
+          (isAddb ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100');
+        el.tdpModeAddm.className = 'px-3 py-1 rounded-md text-xs font-bold transition ' +
+          (!isAddb ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100');
+      }
+      if (el.tdpHint) {
+        el.tdpHint.textContent = `Ubah nilai TDP untuk menyesuaikan DP secara otomatis (${isAddb ? 'ADDB' : 'ADDM'}).`;
+      }
+    }
+
+    // =========================================================================
+    // KALKULASI UTAMA
+    // =========================================================================
+    function calculate() {
+      const otr = parseCurrency(el.inputOtr.value);
+      const admin = parseCurrency(el.inputAdmin.value);
+      const polis = parseCurrency(el.inputPolis.value);
+      const provisi = parseCurrency(el.inputProvisi.value);
+      const akdPersen = parseDecimal(el.inputAkd.value);
+      const acpPersen = parseDecimal(el.inputAcp.value);
+      const bungaRate = parseDecimal(el.inputBunga.value);
+      const tenorBulan = state.tenor * 12;
+
+      el.valAllrisk.textContent = state.allriskYears;
+      el.valTlo.textContent = state.tloYears;
+
+      // Hitung asuransi komersil
+      const ins = getInsuranceInfo(otr);
+      if (el.insuranceBracketBadge) {
+        if (otr > 0) {
+          el.insuranceBracketBadge.textContent = ins.bracket.label;
+          el.insuranceBracketBadge.classList.remove('hidden');
+        } else {
+          el.insuranceBracketBadge.classList.add('hidden');
+        }
+      }
+      el.insuranceRatePct.textContent = ins.totalRatePct.toFixed(3).replace('.', ',') + '%';
+      el.insuranceNominal.textContent = formatRp(ins.nominal);
+
+      const akdNominal = Math.round(otr * (akdPersen / 100));
+      const acpNominal = Math.round(otr * (acpPersen / 100));
+      const biayaAwalTetap = admin + polis + provisi;
+
+      // Hitung DP & Angsuran (mendukung input dari DP % maupun TDP Manual)
+      let dpNominal = 0;
+      let dpPct = parseDecimal(el.inputDp.value);
+      const bungaFactor = (bungaRate / 100) * state.tenor;
+
+      if (otr === 0) {
+        dpNominal = 0;
+        if (state.dpSource === 'pct') {
+          el.inputTdp.value = '0';
+        }
+      } else if (state.dpSource === 'tdp') {
+        const targetTdp = parseCurrency(el.inputTdp.value);
+        if (state.tdpMode === 'addb') {
+          dpNominal = Math.max(0, targetTdp - biayaAwalTetap);
+        } else {
+          // ADDM: TDP = DP + biayaAwalTetap + Angsuran1
+          // Angsuran1 = (OTR - DP + asuransi + akd + acp) * (1 + bungaFactor) / tenorBulan
+          const k = (1 + bungaFactor) / tenorBulan;
+          const fixedBase = otr + ins.nominal + akdNominal + acpNominal;
+          dpNominal = Math.round((targetTdp - biayaAwalTetap - fixedBase * k) / (1 - k));
+          dpNominal = Math.max(0, Math.min(otr, dpNominal));
+        }
+        dpPct = otr > 0 ? (dpNominal / otr) * 100 : 0;
+        el.inputDp.value = dpPct > 0 ? dpPct.toFixed(2).replace('.', ',') : '0';
+      } else {
+        dpNominal = Math.round(otr * (dpPct / 100));
+      }
+
+      state.dpNominal = dpNominal;
+      el.dpDisplayRp.textContent = formatRp(dpNominal);
+      if (otr > 0) {
+        el.dpEquivalent.textContent = `Setara dengan ${dpPct.toFixed(2).replace('.', ',')}% dari OTR`;
+      } else {
+        el.dpEquivalent.textContent = 'Mengikuti nilai TDP yang diinput atau ubah persentase DP (min. 20%).';
+      }
+
+      // Hitung Pokok Hutang, Bunga, A/R Baru, Angsuran
+      const phMurni = Math.max(0, otr - dpNominal + ins.nominal + akdNominal + acpNominal);
+      const totalBunga = Math.round(phMurni * bungaFactor);
+      const arBaru = phMurni + totalBunga;
+      const angsuran = otr > 0 ? Math.ceil(arBaru / tenorBulan / 1000) * 1000 : 0;
+
+      const tdpAddb = otr > 0 ? dpNominal + biayaAwalTetap : 0;
+      const tdpAddm = otr > 0 ? tdpAddb + angsuran : 0;
+      const pelunasanAddb = otr > 0 ? Math.max(0, otr - tdpAddb) : 0;
+      const pelunasanAddm = otr > 0 ? Math.max(0, otr - tdpAddm) : 0;
+
+      if (state.dpSource === 'pct' && otr > 0) {
+        const displayTdp = state.tdpMode === 'addb' ? tdpAddb : tdpAddm;
+        el.inputTdp.value = formatNumber(displayTdp);
+      }
+
+      // =========================================================================
+      // VALIDASI (Aktif saat OTR > 0)
+      // =========================================================================
+      const minBunga = getMinBungaAddb(dpPct);
+      if (minBunga === null) {
+        el.bungaMinBadge.textContent = 'Tenor 5 Thn Tidak Tersedia';
+      } else {
+        el.bungaMinBadge.textContent = `Min ADDB: ${minBunga.toFixed(2).replace('.', ',')}%`;
+      }
+
+      let isDpValid = true;
+      let isAdminValid = true;
+      let isBungaValid = true;
+      const errors = [];
+
+      if (otr > 0) {
+        if (dpPct < MIN_DP_PERCENT - 0.001) {
+          isDpValid = false;
+          errors.push(`DP minimal ${MIN_DP_PERCENT}% dari OTR.`);
+        }
+        if (admin < MIN_ADMIN) {
+          isAdminValid = false;
+          errors.push(`Biaya admin minimal ${formatRp(MIN_ADMIN)}.`);
+        }
+        if (minBunga === null) {
+          isBungaValid = false;
+          el.bungaErrorText.textContent = 'Tenor 5 tahun tidak tersedia untuk kategori Commercial.';
+          errors.push('Tenor 5 tahun tidak tersedia untuk kategori Commercial.');
+        } else if (bungaRate < minBunga - 0.001) {
+          isBungaValid = false;
+          const msg = `Bunga minimal ${minBunga.toFixed(2).replace('.', ',')}% (ADDB).`;
+          el.bungaErrorText.textContent = msg;
+          errors.push(msg);
+        }
+      }
+
+      el.dpError.classList.toggle('hidden', isDpValid);
+      el.adminError.classList.toggle('hidden', isAdminValid);
+      el.bungaError.classList.toggle('hidden', isBungaValid);
+
+      const hasError = !isDpValid || !isAdminValid || !isBungaValid;
+      el.lockedState.classList.toggle('hidden', !hasError);
+      el.resultsContainer.classList.toggle('hidden', hasError);
+      if (hasError) {
+        el.lockedMessage.textContent = errors[0] || 'Periksa kembali input Anda.';
+      }
+
+      // =========================================================================
+      // RENDER HASIL
+      // =========================================================================
+      const catLabelMap = {
+        passenger: 'Passenger',
+        truck: 'Truck / Pick Up / Box',
+        microbus: 'Microbus / Bus',
+      };
+      const catWaMap = {
+        passenger: 'ASURANSI PASSENGER',
+        truck: 'ASURANSI TRUCK',
+        microbus: 'ASURANSI MICROBUS',
+      };
+
+      el.resAngsuran.textContent = formatRp(angsuran);
+      el.resTenorBadge.textContent = `${tenorBulan} Bulan`;
+      el.resInsuranceSummary.textContent = `${catLabelMap[state.category]} • ${state.allriskYears} Thn Allrisk + ${state.tloYears} Thn TLO`;
+      el.resRateBadge.textContent = `Rate: ${ins.totalRatePct.toFixed(3).replace('.', ',')}%`;
+
+      el.resAddbTenor.textContent = `Angs 01 s/d ${pad2(tenorBulan)}`;
+      el.resAddbTdp.textContent = formatRp(tdpAddb);
+      el.resAddbPelunasan.textContent = formatRp(pelunasanAddb);
+
+      el.resAddmTenor.textContent = `Angs 01 s/d ${pad2(Math.max(1, tenorBulan - 1))}`;
+      el.resAddmTdp.textContent = formatRp(tdpAddm);
+      el.resAddmPelunasan.textContent = formatRp(pelunasanAddm);
+
+      // Rincian
+      el.detOtr.textContent = formatRp(otr);
+      el.detAsuransi.textContent = formatRp(ins.nominal);
+      el.detAdmin.textContent = formatRp(admin);
+      el.detPolis.textContent = formatRp(polis);
+      el.detTdpDp.textContent = formatRp(dpNominal);
+      el.detTdpAdmin.textContent = formatRp(admin);
+      el.detTdpPolis.textContent = formatRp(polis);
+      if (provisi > 0) {
+        el.rowTdpProvisi.classList.remove('hidden');
+        el.detTdpProvisi.textContent = formatRp(provisi);
+      } else {
+        el.rowTdpProvisi.classList.add('hidden');
+      }
+      el.detRincianTdp.textContent = formatRp(state.tdpMode === 'addb' ? tdpAddb : tdpAddm);
+      el.detPhMurni.textContent = formatRp(phMurni);
+      el.detBungaMurni.textContent = formatRp(totalBunga);
+      el.detArBaru.textContent = formatRp(arBaru);
+
+      // Format Ringkasan WhatsApp (tanpa DP Murni, Admin, Bunga Jual, Pelunasan, dan % Coverage)
+      state.lastWaText = [
+        `*SIMULASI KREDIT KENDARAAN*`,
+        `Harga OTR: ${formatRp(otr)}`,
+        `Tenor: ${state.tenor} Tahun (${tenorBulan} Bulan)`,
+        `Asuransi: ${catWaMap[state.category]}`,
+        `Coverage: ${state.allriskYears} Thn Allrisk / ${state.tloYears} Thn TLO`,
+        ``,
+        `*Angsuran: ${formatRp(angsuran)} / bulan*`,
+        ``,
+        `• *ADDB* (01 s/d ${pad2(tenorBulan)})`,
+        `TDP: ${formatRp(tdpAddb)}`,
+        `• *ADDM* (01 s/d ${pad2(Math.max(1, tenorBulan - 1))})`,
+        `TDP: ${formatRp(tdpAddm)}`,
+      ].join('\n');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS (Responsif di iOS Safari & Android Chrome)
+    // =========================================================================
+    function initApp() {
+      // Tombol Tenor
+      document.querySelectorAll('.tenor-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const newTenor = parseInt(btn.dataset.tenor, 10);
+          if (!Number.isFinite(newTenor)) return;
+          state.tenor = newTenor;
+          if (state.allriskYears > state.tenor) state.allriskYears = state.tenor;
+          state.tloYears = state.tenor - state.allriskYears;
+          renderToggleButtons();
+          calculate();
+        });
+      });
+
+      // Tombol Kategori Kendaraan
+      document.querySelectorAll('.cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.category = btn.dataset.cat;
+          renderToggleButtons();
+          calculate();
+        });
+      });
+
+      // Allrisk / TLO +/-
+      document.getElementById('btnAllriskPlus')?.addEventListener('click', () => {
+        if (state.allriskYears < state.tenor) {
+          state.allriskYears += 1;
+          state.tloYears = state.tenor - state.allriskYears;
+          calculate();
+        }
+      });
+      document.getElementById('btnAllriskMinus')?.addEventListener('click', () => {
+        if (state.allriskYears > 0) {
+          state.allriskYears -= 1;
+          state.tloYears = state.tenor - state.allriskYears;
+          calculate();
+        }
+      });
+      document.getElementById('btnTloPlus')?.addEventListener('click', () => {
+        if (state.tloYears < state.tenor) {
+          state.tloYears += 1;
+          state.allriskYears = state.tenor - state.tloYears;
+          calculate();
+        }
+      });
+      document.getElementById('btnTloMinus')?.addEventListener('click', () => {
+        if (state.tloYears > 0) {
+          state.tloYears -= 1;
+          state.allriskYears = state.tenor - state.tloYears;
+          calculate();
+        }
+      });
+
+      // Mode TDP ADDB / ADDM
+      el.tdpModeAddb?.addEventListener('click', () => {
+        state.tdpMode = 'addb';
+        renderToggleButtons();
+        calculate();
+      });
+      el.tdpModeAddm?.addEventListener('click', () => {
+        state.tdpMode = 'addm';
+        renderToggleButtons();
+        calculate();
+      });
+
+      // Input Angka / Mata Uang
+      bindCurrencyInput(el.inputOtr, calculate);
+      bindCurrencyInput(el.inputAdmin, calculate);
+      bindCurrencyInput(el.inputPolis, calculate);
+      bindCurrencyInput(el.inputProvisi, calculate);
+      bindCurrencyInput(el.inputTdp, () => {
+        state.dpSource = 'tdp';
+        calculate();
+      });
+
+      el.inputDp?.addEventListener('input', () => {
+        state.dpSource = 'pct';
+        calculate();
+      });
+      el.inputBunga?.addEventListener('input', calculate);
+      el.inputAkd?.addEventListener('input', calculate);
+      el.inputAcp?.addEventListener('input', calculate);
+
+      // Akordeon Pengaturan Tambahan & Pokok Hutang
+      document.getElementById('toggleSettings')?.addEventListener('click', () => {
+        document.getElementById('settingsBody')?.classList.toggle('hidden');
+        document.getElementById('chevronSettings')?.classList.toggle('rotate-180');
+      });
+      document.getElementById('togglePh')?.addEventListener('click', () => {
+        document.getElementById('phBody')?.classList.toggle('hidden');
+        document.getElementById('chevronPh')?.classList.toggle('rotate-180');
+      });
+
+      // Reset Default
+      document.getElementById('btnReset')?.addEventListener('click', () => {
+        state.tenor = 4;
+        state.category = 'truck';
+        state.allriskYears = 0;
+        state.tloYears = 4;
+        state.tdpMode = 'addb';
+        state.dpSource = 'pct';
+        el.inputOtr.value = '0';
+        el.inputDp.value = '0';
+        el.inputTdp.value = '0';
+        el.inputAdmin.value = formatNumber(DEFAULT_ADMIN);
+        el.inputProvisi.value = formatNumber(DEFAULT_PROVISI);
+        el.inputPolis.value = '0';
+        el.inputBunga.value = '0';
+        el.inputAkd.value = '0';
+        el.inputAcp.value = '0';
+        renderToggleButtons();
+        calculate();
+        showToast('Input direset ke default');
+      });
+
+      // Salin Ringkasan WhatsApp
+      document.getElementById('btnCopyWa')?.addEventListener('click', async () => {
+        const text = state.lastWaText;
+        if (!text) return;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          showToast('Ringkasan WA berhasil disalin!');
+        } catch (err) {
+          showToast('Gagal menyalin teks');
+        }
+      });
+
+      renderToggleButtons();
+      calculate();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
   </script>
 </body>
 </html>
