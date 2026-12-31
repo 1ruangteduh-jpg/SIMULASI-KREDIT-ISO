@@ -1,5 +1,6 @@
 // Nama cache - ubah versinya (misal v2, v3) setiap kali kamu mengupdate index.html
-const CACHE_NAME = 'simulasi-kredit-v1';
+const CACHE_NAME = 'simulasi-kredit-v2';
+
 
 // Daftar file inti lokal yang wajib disimpan di HP/PC untuk mode offline
 const CORE_ASSETS = [
