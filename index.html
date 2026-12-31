@@ -58,32 +58,25 @@
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen pb-14">
+<body class="bg-slate-100 text-slate-800 antialiased pb-16 min-h-screen">
 
-  <!-- Header Navy -->
-  <header class="bg-navy-900 text-white shadow-md">
-    <div class="max-w-3xl mx-auto px-4 py-5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center shadow-sm overflow-hidden shrink-0">
-          <!-- Logo aplikasi (sejajar dengan index.html di GitHub) -->
+  <!-- HEADER -->
+  <header class="bg-navy-900 text-white sticky top-0 z-30 shadow-md border-b border-white/10">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-sm shrink-0">
           <img
             src="icon-192.png"
-            alt="Logo Isuzu ACC"
+            alt="Logo"
             class="w-full h-full object-cover"
             onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
           />
           <svg class="hidden w-6 h-6 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13l2-5a2 2 0 011.9-1.3h10.2A2 2 0 0119 8l2 5m-18 0h18m-18 0v4a1 1 0 001 1h1.5a1.5 1.5 0 003 0h7a1.5 1.5 0 003 0H20a1 1 0 001-1v-4M7.5 13.5h.01M16.5 13.5h.01" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
           </svg>
         </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Simulasi Kredit Kendaraan</h1>
-          <p class="text-xs sm:text-sm text-slate-300">Asuransi Komersil &bull; Allrisk / TLO Otomatis</p>
-        </div>
+        <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">Simulasi Kredit Kendaraan</h1>
       </div>
-      <span class="hidden sm:inline-flex items-center rounded-full bg-blue-500/20 border border-blue-400/30 px-3 py-1 text-xs font-medium text-blue-200">
-        Rate ISO &amp; OJK
-      </span>
       <button id="btnInstallApp" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 border border-blue-400/40 px-3 py-2 text-xs font-bold text-white shadow-sm transition shrink-0">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -113,7 +106,7 @@
             id="inputOtr"
             type="text"
             inputmode="numeric"
-            value="265.000.000"
+            value="0"
             class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-4 py-3 text-slate-900 font-semibold tabular-nums focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition"
             placeholder="0"
           />
@@ -148,13 +141,13 @@
             id="inputDp"
             type="text"
             inputmode="decimal"
-            value="87.740.000"
+            value="0"
             class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-10 py-3 text-slate-900 font-semibold tabular-nums focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition"
             placeholder="0"
           />
           <span id="dpSuffix" class="hidden absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 font-semibold text-sm pointer-events-none">%</span>
         </div>
-        <p id="dpEquivalent" class="mt-1.5 text-xs font-medium text-slate-500 tabular-nums">Setara dengan 33,11% dari OTR</p>
+        <p id="dpEquivalent" class="mt-1.5 text-xs font-medium text-slate-500 tabular-nums">Setara dengan 0,00% dari OTR</p>
       </div>
 
       <!-- 3b. TDP Manual (ADDB / ADDM) -->
@@ -173,7 +166,7 @@
             id="inputTdp"
             type="text"
             inputmode="numeric"
-            value="89.390.000"
+            value="0"
             class="w-full rounded-xl border border-blue-200 bg-white pl-10 pr-4 py-3 text-slate-900 font-semibold tabular-nums focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition"
             placeholder="0"
           />
@@ -181,11 +174,11 @@
         <p id="tdpHint" class="mt-1.5 text-[11px] font-medium text-slate-500">Ubah nilai TDP untuk menyesuaikan DP secara otomatis (ADDB).</p>
       </div>
 
-      <!-- 4. Biaya ADMIN (Tepat di bawah DP, minimal Rp 1.600.000) -->
+      <!-- 4. Biaya ADMIN (Minimal Rp 950.000, Default Rp 1.600.000) -->
       <div>
         <div class="flex items-center justify-between mb-1.5">
           <label for="inputAdmin" class="text-sm font-semibold text-slate-700">Biaya Admin (Rp)</label>
-          <span class="text-[11px] font-semibold text-slate-500">Minimal Rp 1.600.000</span>
+          <span class="text-[11px] font-semibold text-slate-500">Minimal Rp 950.000</span>
         </div>
         <div class="relative">
           <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 font-semibold text-sm pointer-events-none">Rp</span>
@@ -195,15 +188,15 @@
             inputmode="numeric"
             value="1.600.000"
             class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-4 py-3 text-slate-900 font-semibold tabular-nums focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition"
-            placeholder="1.600.000"
+            placeholder="950.000"
           />
         </div>
-        <!-- Peringatan Validasi Ketat Minimal Rp 1.600.000 -->
+        <!-- Peringatan Validasi Ketat Minimal Rp 950.000 -->
         <div id="adminError" class="hidden mt-2 flex items-start gap-2 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-700 font-medium">
           <svg class="w-5 h-5 shrink-0 text-red-600 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
           </svg>
-          <span>Biaya admin minimal Rp 1.600.000</span>
+          <span>Biaya admin minimal Rp 950.000</span>
         </div>
       </div>
 
@@ -259,19 +252,19 @@
         <!-- Ringkasan Tarif Asuransi -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs sm:text-sm">
           <span class="text-slate-600 font-medium">
-            Tarif: <strong id="insuranceRatePct" class="text-slate-900 tabular-nums">4,092%</strong>
+            Tarif: <strong id="insuranceRatePct" class="text-slate-900 tabular-nums">0,000%</strong>
           </span>
           <span class="text-slate-600 font-medium">
-            Premi: <strong id="insuranceNominal" class="text-blue-700 tabular-nums">Rp10.843.800</strong>
+            Premi: <strong id="insuranceNominal" class="text-blue-700 tabular-nums">Rp0</strong>
           </span>
         </div>
       </div>
 
-      <!-- 5. Bunga Jual -->
+      <!-- 6. Bunga Jual -->
       <div>
         <div class="flex items-center justify-between mb-1.5">
           <label for="inputBunga" class="text-sm font-semibold text-slate-700">Bunga Jual (% flat / tahun)</label>
-          <span id="bungaMinBadge" class="text-[11px] font-semibold text-slate-500">Min ADDB: 8,08%</span>
+          <span id="bungaMinBadge" class="text-[11px] font-semibold text-slate-500">Min ADDB: 9,78%</span>
         </div>
         <div class="relative">
           <input
@@ -279,9 +272,9 @@
             type="number"
             step="0.01"
             inputmode="decimal"
-            value="9.5"
+            value="0"
             class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-4 pr-12 py-3 text-slate-900 font-semibold tabular-nums focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition"
-            placeholder="9.5"
+            placeholder="0"
           />
           <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-400 font-semibold text-sm pointer-events-none">%</span>
         </div>
@@ -313,11 +306,11 @@
         <div class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label for="inputPolis" class="block text-xs font-semibold text-slate-600 mb-1">Polis Asuransi (Rp)</label>
-            <input id="inputPolis" type="text" inputmode="numeric" value="50.000" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold tabular-nums focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none" />
+            <input id="inputPolis" type="text" inputmode="numeric" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold tabular-nums focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none" />
           </div>
           <div>
             <label for="inputProvisi" class="block text-xs font-semibold text-slate-600 mb-1">Provisi (Rp)</label>
-            <input id="inputProvisi" type="text" inputmode="numeric" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold tabular-nums focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none" />
+            <input id="inputProvisi" type="text" inputmode="numeric" value="50.000" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold tabular-nums focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none" />
           </div>
           <div>
             <label for="inputAkd" class="block text-xs font-semibold text-slate-600 mb-1">AKD (%)</label>
@@ -331,7 +324,7 @@
       </div>
     </section>
 
-    <!-- STATUS TERKUNCI (Muncul jika ADMIN < Rp 1.600.000 atau bunga < 6%) -->
+    <!-- STATUS TERKUNCI (Muncul jika ADMIN < Rp 950.000 atau bunga di bawah minimal) -->
     <section id="lockedState" class="hidden bg-red-50 rounded-2xl border-2 border-red-200 p-6 text-center space-y-2 shadow-sm">
       <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -350,7 +343,7 @@
         <div class="flex items-start justify-between gap-3">
           <div>
             <p class="text-xs sm:text-sm font-medium text-blue-200 uppercase tracking-wider">Angsuran per Bulan</p>
-            <p id="resAngsuran" class="mt-1 text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums">Rp5.410.000</p>
+            <p id="resAngsuran" class="mt-1 text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums">Rp0</p>
           </div>
           <span id="resTenorBadge" class="inline-flex items-center rounded-xl bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-bold text-white shrink-0">
             48 Bulan
@@ -373,11 +366,11 @@
           <div class="space-y-2 text-sm">
             <div class="flex items-center justify-between gap-2">
               <span class="text-slate-500">TDP</span>
-              <span id="resAddbTdp" class="font-bold text-slate-900 tabular-nums">Rp89.390.000</span>
+              <span id="resAddbTdp" class="font-bold text-slate-900 tabular-nums">Rp0</span>
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
               <span class="text-slate-500">Pelunasan / Cair</span>
-              <span id="resAddbPelunasan" class="font-bold text-blue-700 tabular-nums">Rp175.610.000</span>
+              <span id="resAddbPelunasan" class="font-bold text-blue-700 tabular-nums">Rp0</span>
             </div>
           </div>
         </div>
@@ -391,11 +384,11 @@
           <div class="space-y-2 text-sm">
             <div class="flex items-center justify-between gap-2">
               <span class="text-slate-500">TDP</span>
-              <span id="resAddmTdp" class="font-bold text-slate-900 tabular-nums">Rp94.800.000</span>
+              <span id="resAddmTdp" class="font-bold text-slate-900 tabular-nums">Rp0</span>
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
               <span class="text-slate-500">Pelunasan / Cair</span>
-              <span id="resAddmPelunasan" class="font-bold text-blue-700 tabular-nums">Rp170.200.000</span>
+              <span id="resAddmPelunasan" class="font-bold text-blue-700 tabular-nums">Rp0</span>
             </div>
           </div>
         </div>
@@ -780,10 +773,11 @@
         el.insuranceBracketBadge.classList.add('hidden');
       }
 
-      // Biaya tambahan (Admin minimal Rp 1.600.000)
+      // Biaya tambahan (Admin minimal Rp 950.000)
       const adminRaw = el.inputAdmin.value.trim();
       const admin = adminRaw === '' ? NaN : parseRupiahInput(adminRaw);
-      const isAdminValid = !isNaN(admin) && admin >= 1600000;
+      const isInitialZero = otr === 0;
+      const isAdminValid = isInitialZero || (!isNaN(admin) && admin >= 950000);
       if (!isAdminValid) {
         el.adminError.classList.remove('hidden');
         el.inputAdmin.classList.add('border-red-500', 'bg-red-50/40', 'text-red-700');
@@ -807,7 +801,7 @@
       let isBungaValid = true;
       let bungaErrMsg = '';
       if (minBungaInfo.minRate === null) {
-        isBungaValid = false;
+        isBungaValid = isInitialZero;
         el.bungaMinBadge.textContent = 'Tenor 5 Thn tdk tersedia (Commercial)';
         el.bungaMinBadge.className = 'text-[11px] font-semibold text-red-600';
         bungaErrMsg = 'Tenor 5 tahun (60 bulan) tidak tersedia untuk kategori Commercial pada tabel ADDB.';
@@ -815,12 +809,14 @@
         const minFormatted = formatPercent(minBungaInfo.minRate, 2);
         el.bungaMinBadge.textContent = `Min ADDB (${minBungaInfo.tierLabel}): ${minFormatted}`;
         el.bungaMinBadge.className = 'text-[11px] font-semibold text-slate-500';
-        if (isNaN(bungaJual)) {
-          isBungaValid = false;
-          bungaErrMsg = `Silahkan Di input (minimal ${minFormatted})`;
-        } else if (bungaJual < minBungaInfo.minRate) {
-          isBungaValid = false;
-          bungaErrMsg = `Rate di bawah minimal ADDB (${minFormatted} untuk ${minBungaInfo.groupLabel}, ${minBungaInfo.tierLabel}, ${tenor} Thn)`;
+        if (!isInitialZero) {
+          if (isNaN(bungaJual)) {
+            isBungaValid = false;
+            bungaErrMsg = `Silahkan Di input (minimal ${minFormatted})`;
+          } else if (bungaJual < minBungaInfo.minRate) {
+            isBungaValid = false;
+            bungaErrMsg = `Rate di bawah minimal ADDB (${minFormatted} untuk ${minBungaInfo.groupLabel}, ${minBungaInfo.tierLabel}, ${tenor} Thn)`;
+          }
         }
       }
 
@@ -838,7 +834,7 @@
       // Kunci hasil jika salah satu validasi gagal
       if (!isAdminValid || !isBungaValid) {
         const errors = [];
-        if (!isAdminValid) errors.push('Biaya admin minimal <strong>Rp 1.600.000</strong>');
+        if (!isAdminValid) errors.push('Biaya admin minimal <strong>Rp 950.000</strong>');
         if (!isBungaValid) errors.push(`Bunga jual: <strong>${bungaErrMsg}</strong>`);
         el.lockedMessage.innerHTML = errors.join(' dan ') + '. Perbaiki input untuk melihat simulasi angsuran.';
         el.lockedState.classList.remove('hidden');
@@ -848,6 +844,39 @@
 
       el.lockedState.classList.add('hidden');
       el.resultsContainer.classList.remove('hidden');
+
+      // Saat OTR masih 0 (awal buka), tampilkan seluruh hasil sebagai Rp0
+      const tenorBulan = tenor * 12;
+      const pad2 = n => String(n).padStart(2, '0');
+      if (isInitialZero) {
+        el.resAngsuran.textContent = 'Rp0';
+        el.resTenorBadge.textContent = `${tenorBulan} Bulan`;
+        el.resAddbTenor.textContent = `Angs 01 s/d ${pad2(tenorBulan)}`;
+        el.resAddmTenor.textContent = `Angs 01 s/d ${pad2(Math.max(1, tenorBulan - 1))}`;
+        el.resInsuranceSummary.textContent = `${CATEGORY_LABELS[state.category]} • ${state.allriskYears} Thn Allrisk + ${state.tloYears} Thn TLO`;
+        el.resRateBadge.textContent = `Rate: ${formatPercent(rateAsuransi * 100, 3)}`;
+        el.resAddbTdp.textContent = 'Rp0';
+        el.resAddbPelunasan.textContent = 'Rp0';
+        el.resAddmTdp.textContent = 'Rp0';
+        el.resAddmPelunasan.textContent = 'Rp0';
+        el.detOtr.textContent = 'Rp0';
+        el.detAsuransi.textContent = 'Rp0';
+        el.detAdmin.textContent = 'Rp0';
+        el.detPolis.textContent = 'Rp0';
+        el.detTdpDp.textContent = 'Rp0';
+        el.detTdpAdmin.textContent = 'Rp0';
+        el.detTdpPolis.textContent = 'Rp0';
+        el.rowTdpProvisi.classList.add('hidden');
+        el.detRincianTdp.textContent = 'Rp0';
+        el.detPhMurni.textContent = 'Rp0';
+        el.detBungaMurni.textContent = 'Rp0';
+        el.detArBaru.textContent = 'Rp0';
+        if (!skipTdpSync && el.inputTdp) {
+          el.inputTdp.value = '0';
+        }
+        state.lastSummary = '';
+        return;
+      }
 
       // Rumus inti ISO (2)
       const akd = otr * (akdPersen / 100);
@@ -860,14 +889,12 @@
       const phBaru = phMurni + premiAcp;
       const bungaBaru = phBaru * (bungaJual * tenor) / 100;
       const arBaru = phBaru + bungaBaru;
-      const tenorBulan = tenor * 12;
       const angsuran = Math.ceil((arBaru / tenorBulan) / 10000) * 10000;
 
       // ADDB & ADDM
       const pelunasanAddb = otr - tdpAddb;
       const tdpAddm = tdpAddb + angsuran;
       const pelunasanAddm = otr - tdpAddm;
-      const pad2 = n => String(n).padStart(2, '0');
 
       // Render Hasil Utama
       el.resAngsuran.textContent = formatRupiah(angsuran);
@@ -1160,12 +1187,13 @@
       state.category = 'truck';
       state.allriskYears = 0;
       state.tloYears = 4;
-      el.inputOtr.value = '265.000.000';
-      el.inputDp.value = '87.740.000';
-      el.inputBunga.value = '9.5';
+      el.inputOtr.value = '0';
+      el.inputDp.value = '0';
+      el.inputTdp.value = '0';
+      el.inputBunga.value = '0';
       el.inputAdmin.value = '1.600.000';
-      el.inputPolis.value = '50.000';
-      el.inputProvisi.value = '0';
+      el.inputPolis.value = '0';
+      el.inputProvisi.value = '50.000';
       el.inputAkd.value = '0';
       el.inputAcp.value = '0';
       renderControls();
