@@ -247,13 +247,13 @@
       <div>
         <div class="flex items-center justify-between mb-1.5">
           <label for="inputBunga" class="text-sm font-semibold text-slate-700">Bunga Jual (% flat / tahun)</label>
-          <span class="text-[11px] font-semibold text-slate-500">Minimal 6%</span>
+          <span id="bungaMinBadge" class="text-[11px] font-semibold text-slate-500">Min ADDB: 8,08%</span>
         </div>
         <div class="relative">
           <input
             id="inputBunga"
             type="number"
-            step="0.1"
+            step="0.01"
             inputmode="decimal"
             value="9.5"
             class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-4 pr-12 py-3 text-slate-900 font-semibold tabular-nums focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition"
@@ -261,12 +261,12 @@
           />
           <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-400 font-semibold text-sm pointer-events-none">%</span>
         </div>
-        <!-- Peringatan Validasi Ketat Minimal 6% -->
+        <!-- Peringatan Validasi Minimal Rate ADDB -->
         <div id="bungaError" class="hidden mt-2 flex items-start gap-2 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-700 font-medium">
           <svg class="w-5 h-5 shrink-0 text-red-600 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
           </svg>
-          <span>Silahkan Di input</span>
+          <span id="bungaErrorText">Silahkan Di input</span>
         </div>
       </div>
     </section>
@@ -499,6 +499,48 @@
     };
 
     // =========================================================================
+    // BATAS BAWAH (MINIMAL RATE) BUNGA JUAL — BERDASARKAN TABEL ADDB
+    // =========================================================================
+    const MIN_RATE_ADDB = {
+      passenger: {
+        1: { dp20: 6.20, dp25: 4.50, dp30: 4.50 },
+        2: { dp20: 6.40, dp25: 4.70, dp30: 4.70 },
+        3: { dp20: 6.90, dp25: 5.00, dp30: 4.70 },
+        4: { dp20: 7.80, dp25: 5.60, dp30: 5.00 },
+        5: { dp20: 8.20, dp25: 6.50, dp30: 6.15 }
+      },
+      commercial: {
+        1: { dp20: 7.88, dp25: 7.28, dp30: 6.78 },
+        2: { dp20: 8.08, dp25: 7.38, dp30: 6.88 },
+        3: { dp20: 8.98, dp25: 7.88, dp30: 7.38 },
+        4: { dp20: 9.78, dp25: 8.58, dp30: 8.08 },
+        5: null // Tenor 60 bulan tidak tersedia di tabel ADDB Commercial
+      }
+    };
+
+    function getMinBungaAddb(category, tenor, dpPct) {
+      const group = category === 'passenger' ? 'passenger' : 'commercial';
+      const row = MIN_RATE_ADDB[group][tenor];
+      if (!row) {
+        return { minRate: null, tierLabel: '', groupLabel: 'Commercial' };
+      }
+      let tierKey = 'dp20';
+      let tierLabel = 'DP 20%';
+      if (dpPct >= 30) {
+        tierKey = 'dp30';
+        tierLabel = 'DP 30%';
+      } else if (dpPct >= 25) {
+        tierKey = 'dp25';
+        tierLabel = 'DP 25%';
+      }
+      return {
+        minRate: row[tierKey],
+        tierLabel,
+        groupLabel: group === 'passenger' ? 'Passenger' : 'Commercial'
+      };
+    }
+
+    // =========================================================================
     // STATE APLIKASI
     // =========================================================================
     const state = {
@@ -531,7 +573,9 @@
       insuranceRatePct: document.getElementById('insuranceRatePct'),
       insuranceNominal: document.getElementById('insuranceNominal'),
       inputBunga: document.getElementById('inputBunga'),
+      bungaMinBadge: document.getElementById('bungaMinBadge'),
       bungaError: document.getElementById('bungaError'),
+      bungaErrorText: document.getElementById('bungaErrorText'),
       inputAdmin: document.getElementById('inputAdmin'),
       adminError: document.getElementById('adminError'),
       inputPolis: document.getElementById('inputPolis'),
@@ -669,14 +713,15 @@
 
       // Hitung DP dalam Rp & %
       let dp = 0;
+      let dpPct = 0;
       if (state.dpMode === 'rp') {
         dp = parseRupiahInput(el.inputDp.value);
-        const pct = otr > 0 ? (dp / otr) * 100 : 0;
-        el.dpEquivalent.textContent = `Setara dengan ${formatPercent(pct, 2)} dari OTR`;
+        dpPct = otr > 0 ? (dp / otr) * 100 : 0;
+        el.dpEquivalent.textContent = `Setara dengan ${formatPercent(dpPct, 2)} dari OTR`;
       } else {
         const rawPct = parseFloat(String(el.inputDp.value).replace(',', '.'));
-        const pct = isNaN(rawPct) ? 0 : rawPct;
-        dp = otr * (pct / 100);
+        dpPct = isNaN(rawPct) ? 0 : rawPct;
+        dp = otr * (dpPct / 100);
         el.dpEquivalent.textContent = `Setara dengan ${formatRupiah(dp)}`;
       }
 
@@ -694,15 +739,9 @@
         el.insuranceBracketBadge.classList.add('hidden');
       }
 
-      // Pengaturan tambahan
+      // Biaya tambahan (Admin minimal Rp 1.600.000)
       const adminRaw = el.inputAdmin.value.trim();
       const admin = adminRaw === '' ? NaN : parseRupiahInput(adminRaw);
-      const polis = parseRupiahInput(el.inputPolis.value);
-      const provisi = parseRupiahInput(el.inputProvisi.value);
-      const akdPersen = parseFloat(el.inputAkd.value) || 0;
-      const acpPersen = parseFloat(el.inputAcp.value) || 0;
-
-      // Validasi KETAT Biaya Admin minimal Rp 1.600.000
       const isAdminValid = !isNaN(admin) && admin >= 1600000;
       if (!isAdminValid) {
         el.adminError.classList.remove('hidden');
@@ -714,12 +753,38 @@
         el.inputAdmin.classList.add('border-slate-300', 'bg-slate-50/50', 'text-slate-900');
       }
 
-      // Validasi KETAT Bunga Jual minimal 6%
+      const polis = parseRupiahInput(el.inputPolis.value);
+      const provisi = parseRupiahInput(el.inputProvisi.value);
+      const akdPersen = parseFloat(String(el.inputAkd.value).replace(',', '.')) || 0;
+      const acpPersen = parseFloat(String(el.inputAcp.value).replace(',', '.')) || 0;
+
+      // Validasi KETAT Bunga Jual berdasarkan tabel ADDB (Batas Bawah)
+      const minBungaInfo = getMinBungaAddb(state.category, tenor, dpPct);
       const bungaRaw = el.inputBunga.value.trim();
       const bungaJual = bungaRaw === '' ? NaN : parseFloat(bungaRaw.replace(',', '.'));
-      const isBungaValid = !isNaN(bungaJual) && bungaJual >= 6;
+
+      let isBungaValid = true;
+      let bungaErrMsg = '';
+      if (minBungaInfo.minRate === null) {
+        isBungaValid = false;
+        el.bungaMinBadge.textContent = 'Tenor 5 Thn tdk tersedia (Commercial)';
+        el.bungaMinBadge.className = 'text-[11px] font-semibold text-red-600';
+        bungaErrMsg = 'Tenor 5 tahun (60 bulan) tidak tersedia untuk kategori Commercial pada tabel ADDB.';
+      } else {
+        const minFormatted = formatPercent(minBungaInfo.minRate, 2);
+        el.bungaMinBadge.textContent = `Min ADDB (${minBungaInfo.tierLabel}): ${minFormatted}`;
+        el.bungaMinBadge.className = 'text-[11px] font-semibold text-slate-500';
+        if (isNaN(bungaJual)) {
+          isBungaValid = false;
+          bungaErrMsg = `Silahkan Di input (minimal ${minFormatted})`;
+        } else if (bungaJual < minBungaInfo.minRate) {
+          isBungaValid = false;
+          bungaErrMsg = `Rate di bawah minimal ADDB (${minFormatted} untuk ${minBungaInfo.groupLabel}, ${minBungaInfo.tierLabel}, ${tenor} Thn)`;
+        }
+      }
 
       if (!isBungaValid) {
+        el.bungaErrorText.textContent = bungaErrMsg;
         el.bungaError.classList.remove('hidden');
         el.inputBunga.classList.add('border-red-500', 'bg-red-50/40', 'text-red-700');
         el.inputBunga.classList.remove('border-slate-300', 'bg-slate-50/50', 'text-slate-900');
@@ -733,7 +798,7 @@
       if (!isAdminValid || !isBungaValid) {
         const errors = [];
         if (!isAdminValid) errors.push('Biaya admin minimal <strong>Rp 1.600.000</strong>');
-        if (!isBungaValid) errors.push('Bunga jual: <strong>Silahkan Di input</strong>');
+        if (!isBungaValid) errors.push(`Bunga jual: <strong>${bungaErrMsg}</strong>`);
         el.lockedMessage.innerHTML = errors.join(' dan ') + '. Perbaiki input untuk melihat simulasi angsuran.';
         el.lockedState.classList.remove('hidden');
         el.resultsContainer.classList.add('hidden');
