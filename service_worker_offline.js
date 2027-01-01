@@ -1,6 +1,5 @@
 // Nama cache - ubah versinya (misal v2, v3) setiap kali kamu mengupdate index.html
-const CACHE_NAME = 'simulasi-kredit-v8';
-
+const CACHE_NAME = 'simulasi-kredit-v9';
 
 // Daftar file inti lokal yang wajib disimpan di HP/PC untuk mode offline
 const CORE_ASSETS = [
@@ -10,11 +9,17 @@ const CORE_ASSETS = [
   './icon-192.png'
 ];
 
-// Event INSTALL: simpan semua file inti ke dalam cache browser
+// Event INSTALL: simpan file inti satu per satu agar 1 file hilang tidak menggagalkan seluruh SW
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(CORE_ASSETS);
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.allSettled(
+        CORE_ASSETS.map((url) =>
+          cache.add(url).catch((err) => {
+            console.warn('Gagal cache aset:', url, err);
+          })
+        )
+      );
     }).then(() => self.skipWaiting())
   );
 });
@@ -31,9 +36,11 @@ self.addEventListener('activate', (event) => {
 });
 
 // Event FETCH: utamakan cache agar cepat & tetap jalan saat offline
-// (File eksternal seperti Tailwind CDN & Google Font otomatis ikut tersimpan setelah 1x dibuka online)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  // Abaikan request non-http/https (misal chrome-extension://)
+  if (!event.request.url.startsWith('http')) return;
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
@@ -57,11 +64,13 @@ self.addEventListener('fetch', (event) => {
           });
         }
         return networkResponse;
-      }).catch(() => {
+      }).catch(async () => {
         // Jika offline total dan membuka halaman navigasi, kembalikan index.html dari cache
         if (event.request.mode === 'navigate') {
-          return caches.match('./index.html');
+          const fallback = await caches.match('./index.html');
+          if (fallback) return fallback;
         }
+        return new Response('Offline', { status: 503, statusText: 'Offline' });
       });
     })
   );
